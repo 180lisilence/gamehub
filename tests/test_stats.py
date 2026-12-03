@@ -31,6 +31,15 @@ def test_dedupe_expires_after_window(tmp_path):
     assert store.get("g1")["plays"] == 2
 
 
+def test_daily_aggregate(tmp_path):
+    store = StatsStore(tmp_path / "s.db")
+    store.record_play("g1", client_key="a")
+    store.record_play("g1", client_key="b")
+    daily = store.daily("g1")
+    assert sum(daily.values()) == 2
+    assert sum(store.totals_by_day().values()) == 2
+
+
 def test_registry_record_play_dedupes(game_factory):
     _, registry = game_factory(BASE_MANIFESTS)
     registry.record_play("2048", client_key="ip-x")

@@ -89,7 +89,9 @@ class GameRegistry:
             kw = search.lower()
             result = [
                 g for g in result
-                if kw in g.title.lower() or kw in g.description.lower()
+                if kw in g.title.lower()
+                or kw in g.description.lower()
+                or any(kw in t.lower() for t in g.tags)
             ]
 
         if sort == "popular":

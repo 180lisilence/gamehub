@@ -41,6 +41,24 @@ DESKTOP_MODE = os.getenv("ARCADE_DESKTOP", "0") == "1"
 
 app = FastAPI(title="TERMINAL ARCADE")
 
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """统一安全响应头：基础 CSP，限制内嵌脚本/样式来源。"""
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; "
+        "frame-src 'self'; "
+        "base-uri 'self'; "
+        "frame-ancestors 'self'"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 # 静态文件
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
@@ -184,12 +202,16 @@ def launch(game_id: str):
     if game.type != "exe":
         raise HTTPException(status_code=400, detail="该游戏不是 exe 类型")
 
-    # 解析 exe 路径（相对游戏文件夹或绝对路径）
-    exe_path = Path(game.exe)
-    if not exe_path.is_absolute():
-        exe_path = GAMES_DIR / game.folder / game.exe
+    # 解析 exe 路径：只允许游戏文件夹内的相对路径，拒绝目录穿越/越界绝对路径
+    base_dir = (GAMES_DIR / game.folder).resolve()
+    raw_path = Path(game.exe)
+    if raw_path.is_absolute():
+        raise HTTPException(status_code=400, detail="EXE 路径不允许使用绝对路径")
+    exe_path = (base_dir / raw_path).resolve()
+    if not exe_path.is_relative_to(base_dir):
+        raise HTTPException(status_code=400, detail="EXE 路径越界，已拦截")
     if not exe_path.exists():
-        raise HTTPException(status_code=404, detail=f"找不到 exe 文件: {exe_path}")
+        raise HTTPException(status_code=404, detail=f"找不到 exe 文件: {exe_path.name}")
 
     work_dir = str(exe_path.parent)
     try:

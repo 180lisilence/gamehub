@@ -68,7 +68,8 @@
 </div>
 {% else %}
 <div class="game-frame-wrap">
-    <iframe src="{{ game_url }}" class="game-frame" allowfullscreen></iframe>
+    <iframe src="{{ game_url }}" class="game-frame" allowfullscreen
+            sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe>
 </div>
 {% endif %}
 

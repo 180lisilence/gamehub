@@ -28,6 +28,13 @@ def test_filter_by_search(game_factory):
     assert [g.id for g in res] == ["snake"]
 
 
+def test_filter_search_matches_tag(game_factory):
+    _, registry = game_factory(BASE_MANIFESTS)
+    # 标签「数字」挂在 2048 上，按标签关键字应能搜到
+    res = registry.filter(search="数字")
+    assert [g.id for g in res] == ["2048"]
+
+
 def test_filter_combines_constraints(game_factory):
     _, registry = game_factory(BASE_MANIFESTS)
     res = registry.filter(category="休闲", tag="反应")

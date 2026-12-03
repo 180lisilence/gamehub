@@ -52,13 +52,21 @@ game.example.com {
 
 ## 五、备份策略
 
-定时打包数据库（crontab 示例，每天凌晨 3 点）：
+仓库自带备份脚本 `ops/backup.sh`：打包 `data/stats.db` 与 `games/`，保留最近 14 天。
 
 ```bash
-# 备份 SQLite 到备份目录，保留 14 天
-0 3 * * * cd /opt/terminal-arcade && \
-  tar -czf backups/stats-$(date +\%F).tar.gz data/stats.db && \
-  find backups -name 'stats-*.tar.gz' -mtime +14 -delete
+# 手动备份
+bash ops/backup.sh
+
+# 定时备份（crontab 示例，每天凌晨 3 点）
+0 3 * * * cd /opt/terminal-arcade && bash ops/backup.sh
+```
+
+部署与探活脚本：
+
+```bash
+bash ops/deploy.sh    # git pull + compose 重建 + 探活
+bash ops/health.sh    # 单独探活 /healthz
 ```
 
 建议把备份目录同步到对象存储或另一台机器。

@@ -22,6 +22,15 @@ CREATE TABLE IF NOT EXISTS stats (
 );
 CREATE INDEX IF NOT EXISTS idx_stats_plays ON stats(plays DESC);
 CREATE INDEX IF NOT EXISTS idx_stats_last ON stats(last_played DESC);
+
+-- 日粒度聚合：为「最近热门 / 趋势」展示打底
+CREATE TABLE IF NOT EXISTS stats_daily (
+    id    TEXT NOT NULL,
+    day   TEXT NOT NULL,
+    plays INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (id, day)
+);
+CREATE INDEX IF NOT EXISTS idx_stats_daily_day ON stats_daily(day);
 """
 
 DEFAULT_DEDUPE_SECONDS = 30
@@ -29,6 +38,10 @@ DEFAULT_DEDUPE_SECONDS = 30
 
 def _now_iso() -> str:
     return datetime.now().isoformat(timespec="seconds")
+
+
+def _today() -> str:
+    return datetime.now().strftime("%Y-%m-%d")
 
 
 class StatsStore:
@@ -81,8 +94,31 @@ class StatsStore:
             """,
             (game_id, _now_iso()),
         )
+        self._conn.execute(
+            """
+            INSERT INTO stats_daily (id, day, plays)
+            VALUES (?, ?, 1)
+            ON CONFLICT(id, day) DO UPDATE SET plays = plays + 1
+            """,
+            (game_id, _today()),
+        )
         self._conn.commit()
         return True
+
+    def daily(self, game_id: str) -> dict[str, int]:
+        """返回 {day: 当日游玩次数}，用于趋势展示。"""
+        rows = self._conn.execute(
+            "SELECT day, plays FROM stats_daily WHERE id = ? ORDER BY day",
+            (game_id,),
+        ).fetchall()
+        return {row["day"]: int(row["plays"]) for row in rows}
+
+    def totals_by_day(self) -> dict[str, int]:
+        """返回 {day: 全平台当日总游玩次数}。"""
+        rows = self._conn.execute(
+            "SELECT day, SUM(plays) AS total FROM stats_daily GROUP BY day ORDER BY day"
+        ).fetchall()
+        return {row["day"]: int(row["total"]) for row in rows}
 
     def get(self, game_id: str) -> dict[str, object]:
         row = self._conn.execute(
