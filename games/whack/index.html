@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>打地鼠</title>
+<style>
+  body { background:#000; color:#33ff33; font-family:monospace; display:flex; flex-direction:column; align-items:center; padding:20px; margin:0; }
+  h1 { margin:0 0 10px; }
+  #hud { font-size:18px; margin-bottom:12px; display:flex; gap:24px; }
+  #board { display:grid; grid-template-columns:repeat(3, 110px); gap:12px; }
+  .hole { width:110px; height:110px; border:2px solid #1a4a1a; background:#0a0a0a; position:relative; cursor:pointer; overflow:hidden; }
+  .mole { position:absolute; left:50%; bottom:0; width:64px; height:64px; transform:translateX(-50%); font-size:42px; text-align:center; line-height:64px; }
+  .hole.hit { border-color:#33ff33; background:rgba(51,255,51,0.08); }
+  #msg { color:#ffb000; min-height:24px; margin-top:12px; }
+  button { background:transparent; color:#33ff33; border:1px solid #33ff33; padding:6px 16px; font-family:monospace; cursor:pointer; margin-top:10px; }
+  button:hover { background:#33ff33; color:#000; }
+</style>
+</head>
+<body>
+  <h1>打地鼠 WHACK-A-MOLE</h1>
+  <div id="hud"><span>SCORE: <b id="score">0</b></span><span>TIME: <b id="time">30</b></span></div>
+  <div id="board"></div>
+  <div id="msg">点击开始，打中钻出的地鼠</div>
+  <button onclick="start()">RESET</button>
+<script>
+const board = document.getElementById('board');
+const scoreEl = document.getElementById('score');
+const timeEl = document.getElementById('time');
+const msgEl = document.getElementById('msg');
+const HOLES = 9;
+let holes = [];
+let score = 0;
+let timeLeft = 30;
+let moleCell = -1;
+let popTimer = null;
+let clockTimer = null;
+let running = false;
+
+function build() {
+  board.innerHTML = '';
+  holes = [];
+  for (let i = 0; i < HOLES; i++) {
+    const hole = document.createElement('div');
+    hole.className = 'hole';
+    hole.addEventListener('click', () => whack(i));
+    board.appendChild(hole);
+    holes.push(hole);
+  }
+}
+
+function clearMole() {
+  if (moleCell >= 0) {
+    holes[moleCell].innerHTML = '';
+    holes[moleCell].classList.remove('hit');
+  }
+  moleCell = -1;
+}
+
+function popMole() {
+  clearMole();
+  let next;
+  do { next = Math.floor(Math.random() * HOLES); } while (next === moleCell);
+  moleCell = next;
+  const mole = document.createElement('div');
+  mole.className = 'mole';
+  mole.textContent = '🐹';
+  holes[moleCell].appendChild(mole);
+}
+
+function whack(i) {
+  if (!running) return;
+  if (i === moleCell) {
+    score += 1;
+    scoreEl.textContent = score;
+    holes[i].classList.add('hit');
+    clearMole();
+  }
+}
+
+function start() {
+  build();
+  score = 0;
+  timeLeft = 30;
+  scoreEl.textContent = score;
+  timeEl.textContent = timeLeft;
+  msgEl.textContent = '打中钻出的地鼠！';
+  running = true;
+  clearInterval(popTimer);
+  clearInterval(clockTimer);
+  popTimer = setInterval(popMole, 700);
+  clockTimer = setInterval(tickClock, 1000);
+}
+
+function tickClock() {
+  timeLeft -= 1;
+  timeEl.textContent = timeLeft;
+  if (timeLeft <= 0) end();
+}
+
+function end() {
+  running = false;
+  clearInterval(popTimer);
+  clearInterval(clockTimer);
+  clearMole();
+  msgEl.textContent = `时间到！最终得分：${score}`;
+}
+
+build();
+</script>
+</body>
+</html>

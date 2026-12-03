@@ -19,7 +19,8 @@ TEXT = (200, 255, 200)
 
 
 def _font(size: int) -> ImageFont.FreeTypeFont:
-    for name in ("consola.ttf", "cour.ttf", "DejaVuSansMono.ttf"):
+    # 优先带 CJK 字形的字体，避免封面中文标题显示成缺字方框
+    for name in ("msyh.ttc", "simhei.ttf", "consola.ttf", "cour.ttf", "DejaVuSansMono.ttf"):
         try:
             return ImageFont.truetype(name, size)
         except OSError:
@@ -94,12 +95,13 @@ def main() -> None:
     targets: dict[str, tuple[Image.Image, str]] = {
         "2048": (thumb_2048(), "thumb.png"),
         "snake": (thumb_snake(), "thumb.png"),
-        "tetris": (generic_thumb("俄罗斯方块", "▦", GREEN), "thumb.png"),
-        "breakout": (generic_thumb("打砖块", "▰", AMBER), "thumb.png"),
-        "memory": (generic_thumb("记忆翻牌", "▤", GREEN_BRIGHT), "thumb.png"),
-        "minesweeper": (generic_thumb("扫雷", "✸", AMBER), "thumb.png"),
-        "tictactoe": (generic_thumb("井字棋", "╳", GREEN), "thumb.png"),
+        "tetris": (generic_thumb("俄罗斯方块", "■", GREEN), "thumb.png"),
+        "breakout": (generic_thumb("打砖块", "—", AMBER), "thumb.png"),
+        "memory": (generic_thumb("记忆翻牌", "□", GREEN_BRIGHT), "thumb.png"),
+        "minesweeper": (generic_thumb("扫雷", "★", AMBER), "thumb.png"),
+        "tictactoe": (generic_thumb("井字棋", "×", GREEN), "thumb.png"),
         "puzzle15": (generic_thumb("数字华容道", "15", GREEN_BRIGHT), "thumb.png"),
+        "whack": (generic_thumb("打地鼠", "●", AMBER), "thumb.png"),
     }
     for game_id, (img, name) in targets.items():
         out = GAMES / game_id / name

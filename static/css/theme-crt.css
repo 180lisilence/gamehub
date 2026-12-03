@@ -17,6 +17,23 @@
     --border: #1a4a1a;
 }
 
+/* 高对比模式：纯黑底 + 高亮度前景，提升可读性 */
+html.hc {
+    --bg: #000000;
+    --bg-light: #000000;
+    --green: #4dff4d;
+    --green-dim: #2ec42e;
+    --green-bright: #ffffff;
+    --text: #ffffff;
+    --text-dim: #c6ffc6;
+    --border: #3ad63a;
+}
+
+/* 关闭扫描线覆盖层 */
+html.no-scan .crt-overlay {
+    display: none;
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -75,6 +92,32 @@ body {
 .prompt-line {
     margin-top: 10px;
     color: var(--text-dim);
+}
+
+.theme-controls {
+    margin-top: 14px;
+    display: flex;
+    gap: 10px;
+}
+
+.theme-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.theme-btn[aria-pressed="true"] {
+    border-color: var(--green);
+    color: var(--green);
+}
+
+.theme-btn:hover {
+    border-color: var(--green);
+    color: var(--green);
 }
 
 .user { color: var(--green-bright); }
@@ -467,10 +510,25 @@ body {
 }
 
 /* ---------- 响应式 ---------- */
+.search-form {
+    flex-wrap: wrap;
+}
+
 @media (max-width: 600px) {
     .ascii-logo pre { font-size: 6px; }
     .game-frame { height: 400px; }
     .row-cats { display: none; }
+
+    .screen { padding: 20px 14px 50px; }
+    .search-input { flex: 1 1 100%; }
+    .search-label { width: 100%; }
+    .list-row { flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px; }
+    .row-link { flex: 1 1 100%; }
+}
+
+@media (max-width: 380px) {
+    .card-title { font-size: 18px; }
+    .play-title { font-size: 24px; }
 }
 
 /* ============================================

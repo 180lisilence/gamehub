@@ -1,0 +1,13 @@
+{
+  "id": "whack",
+  "title": "打地鼠",
+  "version": "1.0.0",
+  "categories": ["街机", "反应"],
+  "tags": ["点击", "限时", "单机"],
+  "rating": 4.2,
+  "age_rating": "全年龄",
+  "description": "地鼠随机钻出，30 秒内看准点击，打中越多得分越高。",
+  "entry": "index.html",
+  "thumbnail": "thumb.png",
+  "featured": false
+}

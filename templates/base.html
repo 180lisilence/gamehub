@@ -8,6 +8,16 @@
     <link rel="icon" href="/static/img/icon.png">
 </head>
 <body>
+    <script>
+    // 先按本地偏好应用主题类，避免刷新时闪一下默认样式
+    (function () {
+        var hc = localStorage.getItem("arcade_hc") === "1";
+        var scan = localStorage.getItem("arcade_scan") !== "0";
+        document.documentElement.classList.toggle("hc", hc);
+        document.documentElement.classList.toggle("no-scan", !scan);
+    })();
+    </script>
+
     <!-- 盒子打开动画 -->
     <div id="boot-screen">
         <div class="boot-top"></div>
@@ -33,6 +43,10 @@
                 <a href="/" class="cmd">cd /</a>
                 <span class="cursor">_</span>
             </p>
+            <div class="theme-controls" role="group" aria-label="显示偏好">
+                <button type="button" id="toggle-hc" class="theme-btn" aria-pressed="false">[HC] 高对比</button>
+                <button type="button" id="toggle-scan" class="theme-btn" aria-pressed="true">[SCAN] 扫描线</button>
+            </div>
         </header>
 
         <main>
@@ -90,6 +104,31 @@
         boot.style.opacity = "0";
         setTimeout(() => boot.remove(), 300);
     }, 2000);
+})();
+
+// ---- 显示偏好开关：高对比 / 扫描线，localStorage 持久化 ----
+(function () {
+    const hcBtn = document.getElementById("toggle-hc");
+    const scanBtn = document.getElementById("toggle-scan");
+
+    function sync() {
+        const hcOn = document.documentElement.classList.contains("hc");
+        const scanOn = !document.documentElement.classList.contains("no-scan");
+        hcBtn.setAttribute("aria-pressed", String(hcOn));
+        scanBtn.setAttribute("aria-pressed", String(scanOn));
+    }
+
+    hcBtn.addEventListener("click", () => {
+        const on = document.documentElement.classList.toggle("hc");
+        localStorage.setItem("arcade_hc", on ? "1" : "0");
+        sync();
+    });
+    scanBtn.addEventListener("click", () => {
+        const off = document.documentElement.classList.toggle("no-scan");
+        localStorage.setItem("arcade_scan", off ? "0" : "1");
+        sync();
+    });
+    sync();
 })();
 </script>
 </body>
