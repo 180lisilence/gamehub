@@ -28,7 +28,7 @@ class Game:
     featured: bool = False
     # 类型：html = 网页游戏（iframe 打开）；exe = 本地 Windows 程序（点按钮启动）
     type: str = "html"
-    exe: str = ""             # type=exe 时填写，相对游戏文件夹的 exe 路径（也可写绝对路径）
+    exe: str = ""             # type=exe 时填写，仅允许相对游戏文件夹的 exe 路径（绝对路径/穿越被路由拒绝）
     # 运行时字段
     folder: str = ""          # 相对 games/ 的文件夹名
     has_thumbnail: bool = False
