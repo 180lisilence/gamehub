@@ -7,23 +7,43 @@
     <p class="boot-line">$ LOADING {{ total }} GAMES ... OK</p>
 </section>
 
-<!-- 筛选标签栏 -->
+<!-- 筛选标签栏：分类 -->
 <nav class="filter-bar">
-    <span class="filter-label">[FILTER]</span>
-    <a href="/" class="filter-tag {% if not current_category and not current_tag %}active{% endif %}">
+    <span class="filter-label">[CATEGORY]</span>
+    <a href="/?{% if current_tag %}tag={{ current_tag }}&{% endif %}{% if current_q %}q={{ current_q }}&{% endif %}{% if current_sort %}sort={{ current_sort }}{% endif %}"
+       class="filter-tag {% if not current_category %}active{% endif %}">
         ALL ({{ total }})
     </a>
     {% for c in categories %}
-    <a href="/?category={{ c }}" class="filter-tag {% if current_category == c %}active{% endif %}">
+    <a href="/?category={{ c }}{% if current_tag %}&tag={{ current_tag }}{% endif %}{% if current_q %}&q={{ current_q }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}"
+       class="filter-tag {% if current_category == c %}active{% endif %}">
         {{ c }}
     </a>
     {% endfor %}
 </nav>
 
-<!-- 搜索 -->
+<!-- 标签云 -->
+{% if tags %}
+<nav class="filter-bar tag-bar">
+    <span class="filter-label">[TAG]</span>
+    {% for t in tags %}
+    <a href="/?tag={{ t }}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_q %}&q={{ current_q }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}"
+       class="filter-tag tag {% if current_tag == t %}active{% endif %}"># {{ t }}</a>
+    {% endfor %}
+</nav>
+{% endif %}
+
+<!-- 搜索 + 排序 -->
 <form class="search-form" action="/" method="get">
     <label class="search-label">$ SEARCH:</label>
     <input type="text" name="q" value="{{ current_q or '' }}" placeholder="输入游戏名..." class="search-input">
+    {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
+    {% if current_tag %}<input type="hidden" name="tag" value="{{ current_tag }}">{% endif %}
+    <select name="sort" class="search-input sort-select" onchange="this.form.submit()">
+        <option value="" {% if not current_sort %}selected{% endif %}>默认排序</option>
+        <option value="popular" {% if current_sort == 'popular' %}selected{% endif %}>最热</option>
+        <option value="recent" {% if current_sort == 'recent' %}selected{% endif %}>最近游玩</option>
+    </select>
     <button type="submit" class="search-btn">RUN</button>
 </form>
 
@@ -34,11 +54,17 @@
     <div class="game-grid">
         {% for g in featured_games %}
         <a href="/play/{{ g.id }}" class="game-card featured">
+            {% if g.has_thumbnail %}
+            <img class="card-thumb" src="/games/{{ g.folder }}/{{ g.thumbnail }}" alt="{{ g.title }}">
+            {% else %}
+            <div class="card-thumb thumb-placeholder">[ {{ g.title[:8] }} ]</div>
+            {% endif %}
             <div class="card-line">$ RUN {{ g.id }}</div>
             <div class="card-title">{{ g.title }}</div>
             <div class="card-meta">
                 <span class="rating">★ {{ g.rating }}</span>
                 <span class="age">[{{ g.age_rating }}]</span>
+                <span class="plays">▶ {{ g.plays }}</span>
             </div>
             <div class="card-desc">{{ g.description }}</div>
         </a>
@@ -62,6 +88,7 @@
         <div class="list-row">
             <span class="row-num">[{{ "%02d"|format(loop.index + (page-1)*12) }}]</span>
             <a href="/play/{{ g.id }}" class="row-link">{{ g.title }}{% if g.type == "exe" %} <span style="color:#ffb000;">[EXE]</span>{% endif %}</a>
+            <span class="row-plays">▶ {{ g.plays }}</span>
             <span class="row-rating">★ {{ g.rating }}</span>
             <span class="row-age">[{{ g.age_rating }}]</span>
             <span class="row-cats">
@@ -75,14 +102,14 @@
     {% if total_pages > 1 %}
     <nav class="pagination">
         {% if page > 1 %}
-        <a href="/?page={{ page - 1 }}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_q %}&q={{ current_q }}{% endif %}" class="pg">PREV</a>
+        <a href="/?page={{ page - 1 }}{{ query }}" class="pg">PREV</a>
         {% endif %}
         {% for p in range(1, total_pages + 1) %}
-        <a href="/?page={{ p }}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_q %}&q={{ current_q }}{% endif %}"
+        <a href="/?page={{ p }}{{ query }}"
            class="pg {% if p == page %}active{% endif %}">{{ p }}</a>
         {% endfor %}
         {% if page < total_pages %}
-        <a href="/?page={{ page + 1 }}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_q %}&q={{ current_q }}{% endif %}" class="pg">NEXT</a>
+        <a href="/?page={{ page + 1 }}{{ query }}" class="pg">NEXT</a>
         {% endif %}
     </nav>
     {% endif %}

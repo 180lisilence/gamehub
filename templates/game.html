@@ -11,6 +11,7 @@
     <p class="play-meta">
         <span class="rating">★ {{ game.rating }}</span>
         <span class="age">[{{ game.age_rating }}]</span>
+        <span class="plays">▶ {{ game.plays }} 次游玩</span>
         {% if game.type == "exe" %}<span class="cat">[EXE 本地程序]</span>{% endif %}
         {% for c in game.categories %}<span class="cat">{{ c }}</span>{% endfor %}
     </p>

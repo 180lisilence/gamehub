@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 exe 开机动画（Splash Screen）
 启动后无边框窗口播放 splash.mp4（白色翻盖纸盒开盖动画），
@@ -7,8 +6,9 @@ exe 开机动画（Splash Screen）
 """
 import os
 import sys
-import cv2
 import tkinter as tk
+
+import cv2
 from PIL import Image, ImageTk
 
 

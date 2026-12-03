@@ -5,9 +5,8 @@ scanner.py — 扫描 games/ 目录，解析每个游戏的 manifest.json
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import List, Optional
 
 
 @dataclass
@@ -15,8 +14,8 @@ class Game:
     id: str
     title: str
     version: str = "1.0.0"
-    categories: List[str] = field(default_factory=list)
-    tags: List[str] = field(default_factory=list)
+    categories: list[str] = field(default_factory=list)
+    tags: list[str] = field(default_factory=list)
     rating: float = 0.0
     age_rating: str = "全年龄"
     description: str = ""
@@ -30,6 +29,9 @@ class Game:
     folder: str = ""          # 相对 games/ 的文件夹名
     has_thumbnail: bool = False
     has_exe: bool = False      # type=exe 时，exe 文件是否真实存在
+    # 热度统计（来自 SQLite，运行时回填）
+    plays: int = 0
+    last_played: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -40,7 +42,7 @@ def _manifest_schema_ok(data: dict) -> bool:
     return bool(data.get("id") and data.get("title"))
 
 
-def scan_games(games_dir: str | Path) -> List[Game]:
+def scan_games(games_dir: str | Path) -> list[Game]:
     """
     扫描 games/ 下所有子目录，读取 manifest.json，返回 Game 列表。
     损坏的 manifest 会被跳过并打印警告，不影响其他游戏。
@@ -49,7 +51,7 @@ def scan_games(games_dir: str | Path) -> List[Game]:
     if not games_path.exists():
         return []
 
-    games: List[Game] = []
+    games: list[Game] = []
     for child in sorted(games_path.iterdir()):
         if not child.is_dir():
             continue

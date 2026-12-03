@@ -8,6 +8,6 @@
   "age_rating": "全年龄",
   "description": "滑动合并相同数字，挑战合成 2048！",
   "entry": "index.html",
-  "thumbnail": "",
+  "thumbnail": "thumb.png",
   "featured": true
 }

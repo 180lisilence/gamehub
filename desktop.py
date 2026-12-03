@@ -4,11 +4,9 @@ desktop.py — TERMINAL ARCADE 桌面版启动器
 """
 from __future__ import annotations
 
+import socket
 import threading
 import time
-import sys
-import socket
-from pathlib import Path
 
 import webview
 
@@ -19,6 +17,7 @@ PORT = 8000
 def run_server():
     """后台线程：启动 FastAPI + uvicorn。"""
     import uvicorn
+
     from app import app
     uvicorn.run(app, host=HOST, port=PORT, log_level="warning")
 

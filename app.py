@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 import jinja2
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -64,15 +64,32 @@ def startup():
         print(f"  - [{g.id}] {g.title}  (分类: {', '.join(g.categories) or '无'})")
 
 
+def _query_params(
+    category: str | None, tag: str | None, q: str | None, sort: str | None
+) -> str:
+    """把当前筛选上下文拼成查询串，供分页/标签链接复用。"""
+    parts = []
+    if category:
+        parts.append(f"category={category}")
+    if tag:
+        parts.append(f"tag={tag}")
+    if q:
+        parts.append(f"q={q}")
+    if sort:
+        parts.append(f"sort={sort}")
+    return ("&" + "&".join(parts)) if parts else ""
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(
     request: Request,
     category: str | None = None,
     tag: str | None = None,
     q: str | None = None,
+    sort: str | None = None,
     page: int = 1,
 ):
-    filtered = registry.filter(category=category, tag=tag, search=q)
+    filtered = registry.filter(category=category, tag=tag, search=q, sort=sort)
     featured = registry.featured
 
     # 分页（每页 12 款）
@@ -82,6 +99,8 @@ def index(
     page = max(1, min(page, total_pages))
     start = (page - 1) * per_page
     page_items = filtered[start:start + per_page]
+
+    query = _query_params(category, tag, q, sort)
 
     return templates.TemplateResponse(
         request,
@@ -95,6 +114,8 @@ def index(
             "current_category": category,
             "current_tag": tag,
             "current_q": q,
+            "current_sort": sort,
+            "query": query,
             "page": page,
             "total_pages": total_pages,
             "total": total,
@@ -107,6 +128,7 @@ def play(request: Request, game_id: str):
     game = registry.get_by_id(game_id)
     if not game:
         raise HTTPException(status_code=404, detail="游戏不存在")
+    registry.record_play(game_id)
     return templates.TemplateResponse(
         request,
         "game.html",
@@ -147,7 +169,7 @@ def launch(game_id: str):
         # 用游戏所在目录当工作目录，保证它能找到同目录的 DLL/资源
         subprocess.Popen([str(exe_path)], cwd=work_dir)
         return {"status": "ok", "launched": exe_path.name}
-    except Exception as e:
+    except OSError as e:
         raise HTTPException(status_code=500, detail=f"启动失败: {e}")
 
 

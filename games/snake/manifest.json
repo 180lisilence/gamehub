@@ -8,6 +8,6 @@
   "age_rating": "全年龄",
   "description": "方向键控制蛇身吃食物，越吃越长，别撞墙别咬自己。",
   "entry": "index.html",
-  "thumbnail": "",
+  "thumbnail": "thumb.png",
   "featured": true
 }
