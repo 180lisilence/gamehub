@@ -10,6 +10,7 @@ htmlcov/
 
 # ---- Virtual env ----
 .venv/
+.venv-ci/
 venv/
 env/
 
