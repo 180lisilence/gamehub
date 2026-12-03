@@ -1,0 +1,13 @@
+{
+  "id": "minesweeper",
+  "title": "扫雷",
+  "version": "1.0.0",
+  "categories": ["解谜", "街机"],
+  "tags": ["经典", "逻辑", "单机"],
+  "rating": 4.4,
+  "age_rating": "全年龄",
+  "description": "根据数字推理周围地雷位置，避开全部雷区。",
+  "entry": "index.html",
+  "thumbnail": "thumb.png",
+  "featured": false
+}

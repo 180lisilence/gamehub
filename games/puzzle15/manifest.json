@@ -1,0 +1,13 @@
+{
+  "id": "puzzle15",
+  "title": "数字华容道",
+  "version": "1.0.0",
+  "categories": ["解谜"],
+  "tags": ["数字", "滑动", "单机"],
+  "rating": 4.2,
+  "age_rating": "全年龄",
+  "description": "滑动方块把 1 到 15 按顺序归位。",
+  "entry": "index.html",
+  "thumbnail": "thumb.png",
+  "featured": false
+}

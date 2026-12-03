@@ -10,6 +10,7 @@ FastAPI 入口：启动即扫描 games/，渲染首页。
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -34,6 +35,9 @@ else:
 TEMPLATES_DIR = BUNDLE_DIR / "templates"
 STATIC_DIR = BUNDLE_DIR / "static"
 GAMES_DIR = EXE_DIR / "games"
+
+# 运行环境：ARCADE_DESKTOP=1 表示本地桌面模式，可拉起 EXE；默认 Web 模式禁用 EXE。
+DESKTOP_MODE = os.getenv("ARCADE_DESKTOP", "0") == "1"
 
 app = FastAPI(title="TERMINAL ARCADE")
 
@@ -147,7 +151,8 @@ def play(request: Request, game_id: str):
     game = registry.get_by_id(game_id)
     if not game:
         raise HTTPException(status_code=404, detail="游戏不存在")
-    registry.record_play(game_id)
+    client_key = request.client.host if request.client else None
+    registry.record_play(game_id, client_key)
     return templates.TemplateResponse(
         request,
         "game.html",
@@ -155,6 +160,7 @@ def play(request: Request, game_id: str):
             "game": game,
             "game_url": f"/games/{game.folder}/{game.entry}",
             "platform_name": "TERMINAL ARCADE",
+            "desktop_mode": DESKTOP_MODE,
         },
     )
 
@@ -168,11 +174,13 @@ def reload_games():
 
 @app.get("/launch/{game_id}")
 def launch(game_id: str):
-    """启动本地 exe 游戏。仅 type=exe 的游戏可用。"""
+    """启动本地 exe 游戏。仅桌面模式 + type=exe 可用；Web 环境拒绝拉起。"""
     import subprocess
     game = registry.get_by_id(game_id)
     if not game:
         raise HTTPException(status_code=404, detail="游戏不存在")
+    if not DESKTOP_MODE:
+        raise HTTPException(status_code=400, detail="当前为 Web 环境，不支持拉起本地 EXE 程序")
     if game.type != "exe":
         raise HTTPException(status_code=400, detail="该游戏不是 exe 类型")
 

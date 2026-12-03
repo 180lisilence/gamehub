@@ -1,0 +1,13 @@
+{
+  "id": "memory",
+  "title": "记忆翻牌",
+  "version": "1.0.0",
+  "categories": ["解谜", "休闲"],
+  "tags": ["记忆", "益智", "单机"],
+  "rating": 4.1,
+  "age_rating": "全年龄",
+  "description": "翻开两张相同的牌配对，用最少步数完成全部配对。",
+  "entry": "index.html",
+  "thumbnail": "thumb.png",
+  "featured": false
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>数字华容道</title>
+<style>
+  body { background:#000; color:#33ff33; font-family:monospace; display:flex; flex-direction:column; align-items:center; padding:16px; margin:0; }
+  h1 { margin:0 0 8px; }
+  #score { font-size:16px; margin-bottom:10px; }
+  #grid { display:grid; grid-template-columns:repeat(4,72px); gap:6px; }
+  .cell { width:72px; height:72px; border:1px solid #1a4a1a; display:flex; align-items:center; justify-content:center; font-size:24px; cursor:pointer; background:#0f1a0f; }
+  .cell.blank { border-color:#0a0e0a; background:#0a0e0a; cursor:default; }
+  #msg { color:#ffb000; min-height:24px; margin-top:10px; }
+  button { background:transparent; color:#33ff33; border:1px solid #33ff33; padding:6px 16px; font-family:monospace; cursor:pointer; margin-top:8px; }
+  button:hover { background:#33ff33; color:#000; }
+</style>
+</head>
+<body>
+  <h1>数字华容道</h1>
+  <div id="score">MOVES: 0</div>
+  <div id="grid"></div>
+  <div id="msg">点击紧邻空格的方块滑动归位</div>
+  <button onclick="start()">RESET</button>
+<script>
+const N = 4, SIZE = N*N;
+const grid = document.getElementById('grid');
+let board, blank, moves;
+
+function neighbors(i) {
+  const r = Math.floor(i/N), c = i%N, out = [];
+  if (r > 0) out.push(i-N);
+  if (r < N-1) out.push(i+N);
+  if (c > 0) out.push(i-1);
+  if (c < N-1) out.push(i+1);
+  return out;
+}
+
+function start() {
+  board = Array.from({length:SIZE}, (_, i) => (i+1) % SIZE);
+  blank = SIZE - 1;
+  moves = 0;
+  document.getElementById('score').textContent = 'MOVES: 0';
+  document.getElementById('msg').textContent = '点击紧邻空格的方块滑动归位';
+  // 随机合法滑动打乱，保证可解
+  let prev = -1;
+  for (let k = 0; k < 200; k++) {
+    const opts = neighbors(blank).filter(x => x !== prev);
+    const pick = opts[Math.floor(Math.random()*opts.length)];
+    [board[blank], board[pick]] = [board[pick], board[blank]];
+    prev = blank; blank = pick;
+  }
+  render();
+}
+
+function render() {
+  grid.innerHTML = '';
+  board.forEach((v, i) => {
+    const el = document.createElement('div');
+    el.className = 'cell' + (v === 0 ? ' blank' : '');
+    el.textContent = v === 0 ? '' : v;
+    if (v !== 0) el.onclick = () => trySlide(i);
+    grid.appendChild(el);
+  });
+}
+
+function trySlide(i) {
+  if (!neighbors(i).includes(blank)) return;
+  [board[blank], board[i]] = [board[i], board[blank]];
+  blank = i; moves++;
+  document.getElementById('score').textContent = 'MOVES: ' + moves;
+  render();
+  if (board.every((v, idx) => v === (idx+1) % SIZE)) {
+    document.getElementById('msg').textContent = 'YOU WIN! MOVES: ' + moves;
+  }
+}
+start();
+</script>
+</body>
+</html>

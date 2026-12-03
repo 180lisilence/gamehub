@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>打砖块</title>
+<style>
+  body { background:#000; color:#33ff33; font-family:monospace; display:flex; flex-direction:column; align-items:center; padding:16px; margin:0; }
+  h1 { margin:0 0 8px; }
+  #score { font-size:18px; margin-bottom:8px; }
+  canvas { border:2px solid #33ff33; background:#0a0a0a; }
+  #msg { color:#ffb000; min-height:24px; margin-top:8px; }
+  button { background:transparent; color:#33ff33; border:1px solid #33ff33; padding:6px 16px; font-family:monospace; cursor:pointer; margin-top:8px; }
+  button:hover { background:#33ff33; color:#000; }
+  .hint { color:#5a9a5a; font-size:12px; margin-top:6px; }
+</style>
+</head>
+<body>
+  <h1>打砖块</h1>
+  <div id="score">SCORE: 0</div>
+  <canvas id="cv" width="480" height="400"></canvas>
+  <div id="msg"></div>
+  <button onclick="start()">RESET</button>
+  <div class="hint">鼠标或 ← → 移动挡板，接住小球反弹消砖</div>
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+let bricks, ball, paddle, score, running, raf;
+const ROWS = 4, COLS = 8, BW = 52, BH = 16, GAP = 6, TOP = 30;
+
+function resetBricks() {
+  bricks = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    bricks.push({ x: c*(BW+GAP)+14, y: TOP + r*(BH+GAP), alive: true });
+  }
+}
+
+function start() {
+  resetBricks();
+  score = 0;
+  document.getElementById('score').textContent = 'SCORE: 0';
+  document.getElementById('msg').textContent = '';
+  paddle = { x: W/2 - 50, w: 100, h: 12 };
+  ball = { x: W/2, y: H - 40, dx: 3, dy: -3, r: 7 };
+  running = true;
+  cancelAnimationFrame(raf);
+  loop();
+}
+
+function movePaddle(x) { paddle.x = Math.max(0, Math.min(W - paddle.w, x - paddle.w/2)); }
+
+cv.addEventListener('mousemove', e => {
+  const rect = cv.getBoundingClientRect();
+  movePaddle((e.clientX - rect.left) * (W / rect.width));
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') paddle.x = Math.max(0, paddle.x - 18);
+  if (e.key === 'ArrowRight') paddle.x = Math.min(W - paddle.w, paddle.x + 18);
+});
+
+function loop() {
+  if (!running) return;
+  ball.x += ball.dx; ball.y += ball.dy;
+
+  if (ball.x < ball.r || ball.x > W - ball.r) ball.dx *= -1;
+  if (ball.y < ball.r) ball.dy *= -1;
+
+  // 挡板反弹
+  if (ball.y + ball.r >= H - paddle.h && ball.x >= paddle.x && ball.x <= paddle.x + paddle.w && ball.dy > 0) {
+    ball.dy = -Math.abs(ball.dy);
+    const hit = (ball.x - (paddle.x + paddle.w/2)) / (paddle.w/2);
+    ball.dx = hit * 4;
+  }
+
+  // 砖块碰撞
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    if (ball.x > b.x && ball.x < b.x + BW && ball.y > b.y && ball.y < b.y + BH) {
+      b.alive = false;
+      ball.dy *= -1;
+      score += 10;
+      document.getElementById('score').textContent = 'SCORE: ' + score;
+      break;
+    }
+  }
+
+  if (ball.y > H) { running = false; document.getElementById('msg').textContent = 'GAME OVER! SCORE: ' + score; }
+  if (bricks.every(b => !b.alive)) { running = false; document.getElementById('msg').textContent = 'YOU WIN! SCORE: ' + score; }
+
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+function draw() {
+  ctx.fillStyle = '#0a0a0a';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#33ff33';
+  bricks.forEach(b => { if (b.alive) ctx.fillRect(b.x, b.y, BW, BH); });
+  ctx.fillStyle = '#ffb000';
+  ctx.fillRect(paddle.x, H - paddle.h, paddle.w, paddle.h);
+  ctx.beginPath();
+  ctx.fillStyle = '#aaffaa';
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+  ctx.fill();
+}
+start();
+</script>
+</body>
+</html>

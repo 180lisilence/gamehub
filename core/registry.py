@@ -30,13 +30,14 @@ class GameRegistry:
             g.plays = int(entry["plays"])
             g.last_played = str(entry["last_played"])
 
-    def record_play(self, game_id: str) -> None:
-        """记录一次游玩：写库并同步到内存对象。"""
-        self._stats.record_play(game_id)
+    def record_play(self, game_id: str, client_key: str | None = None) -> bool:
+        """记录一次游玩：写库并同步到内存对象。同客户端短窗重复进入不计入。"""
+        recorded = self._stats.record_play(game_id, client_key)
         g = self.get_by_id(game_id)
-        if g:
+        if g and recorded:
             g.plays += 1
             g.last_played = str(self._stats.get(game_id)["last_played"])
+        return recorded
 
     @property
     def all(self) -> list[Game]:

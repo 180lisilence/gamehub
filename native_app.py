@@ -1,6 +1,11 @@
 """
-native_app.py — TERMINAL ARCADE PyQt6 原生窗口版
-单窗口：左侧游戏列表 + 右侧游戏画面，深色 CRT 绿色主题。
+native_app.py — 【实验 / 已归档】TERMINAL ARCADE PyQt6 原生窗口版
+
+⚠️ 已降级为实验分支，不再随主线演进，仅保留参考。
+主维护路径为 Web（app.py）；桌面分发用薄 webview 套壳（desktop.py）。
+依赖见 requirements-desktop.txt，不要在 Web 容器 / CI 中安装。
+
+历史功能：左侧游戏列表 + 右侧游戏画面，深色 CRT 绿色主题。
 """
 from __future__ import annotations
 

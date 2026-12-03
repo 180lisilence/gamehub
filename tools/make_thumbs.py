@@ -77,10 +77,29 @@ def thumb_snake() -> Image.Image:
     return img
 
 
+def generic_thumb(title: str, glyph: str, accent: tuple[int, int, int]) -> Image.Image:
+    """通用 CRT 面板：标题 + 符号徽标，用于内置小游戏封面。"""
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.rectangle([24, 24, W - 24, H - 24], outline=GREEN_DIM)
+    f_big = _font(44)
+    f_small = _font(22)
+    d.text((W / 2, 110), glyph, font=f_big, fill=accent, anchor="mm")
+    d.text((W / 2, 210), title, font=f_small, fill=GREEN_BRIGHT, anchor="mm")
+    _scanlines(img)
+    return img
+
+
 def main() -> None:
-    targets = {
+    targets: dict[str, tuple[Image.Image, str]] = {
         "2048": (thumb_2048(), "thumb.png"),
         "snake": (thumb_snake(), "thumb.png"),
+        "tetris": (generic_thumb("俄罗斯方块", "▦", GREEN), "thumb.png"),
+        "breakout": (generic_thumb("打砖块", "▰", AMBER), "thumb.png"),
+        "memory": (generic_thumb("记忆翻牌", "▤", GREEN_BRIGHT), "thumb.png"),
+        "minesweeper": (generic_thumb("扫雷", "✸", AMBER), "thumb.png"),
+        "tictactoe": (generic_thumb("井字棋", "╳", GREEN), "thumb.png"),
+        "puzzle15": (generic_thumb("数字华容道", "15", GREEN_BRIGHT), "thumb.png"),
     }
     for game_id, (img, name) in targets.items():
         out = GAMES / game_id / name

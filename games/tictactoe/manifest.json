@@ -1,0 +1,13 @@
+{
+  "id": "tictactoe",
+  "title": "井字棋",
+  "version": "1.0.0",
+  "categories": ["解谜"],
+  "tags": ["对战", "策略", "单机"],
+  "rating": 4.0,
+  "age_rating": "全年龄",
+  "description": "人机对战三连棋，先连成一线获胜。",
+  "entry": "index.html",
+  "thumbnail": "thumb.png",
+  "featured": false
+}

@@ -21,6 +21,7 @@
 
 {% if game.type == "exe" %}
 <div class="game-frame-wrap" style="display:flex;align-items:center;justify-content:center;min-height:420px;">
+    {% if desktop_mode %}
     <div style="text-align:center;">
         <p style="color:#33ff33;font-family:monospace;margin-bottom:18px;">
             $ 这是一个本地 EXE 游戏，点击下方按钮启动
@@ -37,28 +38,34 @@
         </p>
         {% endif %}
     </div>
-</div>
-<script>
-async function launchGame() {
-    const btn = document.getElementById('launch-btn');
-    const out = document.getElementById('launch-result');
-    btn.disabled = true;
-    out.textContent = '$ 正在启动...';
-    try {
-        const r = await fetch('/launch/{{ game.id }}');
-        const j = await r.json();
-        if (r.ok) {
-            out.textContent = '$ OK 已启动：' + j.launched;
-        } else {
-            out.textContent = '$ 启动失败：' + (j.detail || r.status);
+    <script>
+    async function launchGame() {
+        const btn = document.getElementById('launch-btn');
+        const out = document.getElementById('launch-result');
+        btn.disabled = true;
+        out.textContent = '$ 正在启动...';
+        try {
+            const r = await fetch('/launch/{{ game.id }}');
+            const j = await r.json();
+            if (r.ok) {
+                out.textContent = '$ OK 已启动：' + j.launched;
+            } else {
+                out.textContent = '$ 启动失败：' + (j.detail || r.status);
+            }
+        } catch (e) {
+            out.textContent = '$ 请求出错：' + e;
+        } finally {
+            btn.disabled = false;
         }
-    } catch (e) {
-        out.textContent = '$ 请求出错：' + e;
-    } finally {
-        btn.disabled = false;
     }
-}
-</script>
+    </script>
+    {% else %}
+    <div style="text-align:center;color:#5a9a5a;font-family:monospace;padding:40px;">
+        <p>$ 该游戏为本地 EXE 程序，当前 Web 环境不可用。</p>
+        <p style="margin-top:10px;">请在桌面客户端中打开，或选择下方其他 HTML5 游戏。</p>
+    </div>
+    {% endif %}
+</div>
 {% else %}
 <div class="game-frame-wrap">
     <iframe src="{{ game_url }}" class="game-frame" allowfullscreen></iframe>

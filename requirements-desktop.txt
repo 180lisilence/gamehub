@@ -1,0 +1,7 @@
+# ---- 桌面外壳依赖（desktop.py / native_app.py / main.py，按需安装）----
+# Web 容器与 CI 不安装本文件。
+pywebview>=5.0
+PyQt6>=6.6
+PyQt6-WebEngine>=6.6
+opencv-python>=4.9
+pillow>=10.0

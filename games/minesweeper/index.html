@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>扫雷</title>
+<style>
+  body { background:#000; color:#33ff33; font-family:monospace; display:flex; flex-direction:column; align-items:center; padding:16px; margin:0; }
+  h1 { margin:0 0 8px; }
+  #score { font-size:16px; margin-bottom:10px; }
+  #grid { display:grid; grid-template-columns:repeat(9,34px); gap:3px; }
+  .cell { width:34px; height:34px; border:1px solid #1a4a1a; display:flex; align-items:center; justify-content:center; font-size:15px; cursor:pointer; background:#0f1a0f; }
+  .cell.open { background:#0a0e0a; cursor:default; }
+  .cell.mine { background:#5a1a1a; color:#ff5555; }
+  #msg { color:#ffb000; min-height:24px; margin-top:10px; }
+  button { background:transparent; color:#33ff33; border:1px solid #33ff33; padding:6px 16px; font-family:monospace; cursor:pointer; margin-top:8px; }
+  button:hover { background:#33ff33; color:#000; }
+  .hint { color:#5a9a5a; font-size:12px; margin-top:6px; }
+</style>
+</head>
+<body>
+  <h1>扫雷</h1>
+  <div id="score">MINES: 10</div>
+  <div id="grid"></div>
+  <div id="msg"></div>
+  <button onclick="start()">RESET</button>
+  <div class="hint">左键翻开；避开所有雷即胜利</div>
+<script>
+const N = 9, MINES = 10;
+const grid = document.getElementById('grid');
+let board, opened, over, started;
+
+function neighbors(r, c) {
+  const out = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue;
+    const nr = r+dr, nc = c+dc;
+    if (nr >= 0 && nr < N && nc >= 0 && nc < N) out.push([nr, nc]);
+  }
+  return out;
+}
+
+function placeMines(safeR, safeC) {
+  let placed = 0;
+  while (placed < MINES) {
+    const r = Math.floor(Math.random()*N), c = Math.floor(Math.random()*N);
+    if (board[r][c].mine) continue;
+    if (r === safeR && c === safeC) continue;
+    board[r][c].mine = true;
+    placed++;
+  }
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    board[r][c].count = neighbors(r,c).filter(([nr,nc]) => board[nr][nc].mine).length;
+  }
+}
+
+function start() {
+  grid.innerHTML = '';
+  board = Array.from({length:N}, () => Array.from({length:N}, () => ({ mine:false, count:0, open:false })));
+  opened = 0; over = false; started = false;
+  document.getElementById('msg').textContent = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    el.dataset.r = r; el.dataset.c = c;
+    el.onclick = () => reveal(r, c, el);
+    grid.appendChild(el);
+    board[r][c].el = el;
+  }
+}
+
+function reveal(r, c, el) {
+  if (over || board[r][c].open) return;
+  if (!started) { placeMines(r, c); started = true; }
+  const cell = board[r][c];
+  if (cell.mine) {
+    over = true;
+    el.classList.add('mine'); el.textContent = '✸';
+    document.getElementById('msg').textContent = 'GAME OVER! 点到雷了';
+    return;
+  }
+  flood(r, c);
+  if (opened === N*N - MINES) { over = true; document.getElementById('msg').textContent = 'YOU WIN! 全部排完'; }
+}
+
+function flood(r, c) {
+  const cell = board[r][c];
+  if (cell.open) return;
+  cell.open = true; opened++;
+  cell.el.classList.add('open');
+  if (cell.count > 0) { cell.el.textContent = cell.count; return; }
+  neighbors(r,c).forEach(([nr,nc]) => flood(nr,nc));
+}
+start();
+</script>
+</body>
+</html>

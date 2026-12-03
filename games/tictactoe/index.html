@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>井字棋</title>
+<style>
+  body { background:#000; color:#33ff33; font-family:monospace; display:flex; flex-direction:column; align-items:center; padding:16px; margin:0; }
+  h1 { margin:0 0 8px; }
+  #msg { color:#ffb000; min-height:24px; margin-bottom:10px; }
+  #grid { display:grid; grid-template-columns:repeat(3,80px); gap:6px; }
+  .cell { width:80px; height:80px; border:1px solid #1a4a1a; display:flex; align-items:center; justify-content:center; font-size:34px; cursor:pointer; background:#0f1a0f; }
+  .cell.x { color:#33ff33; } .cell.o { color:#ffb000; }
+  button { background:transparent; color:#33ff33; border:1px solid #33ff33; padding:6px 16px; font-family:monospace; cursor:pointer; margin-top:10px; }
+  button:hover { background:#33ff33; color:#000; }
+</style>
+</head>
+<body>
+  <h1>井字棋</h1>
+  <div id="msg">你执 X，先手</div>
+  <div id="grid"></div>
+  <button onclick="start()">RESET</button>
+<script>
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const grid = document.getElementById('grid');
+let board, over;
+
+function start() {
+  grid.innerHTML = '';
+  board = Array(9).fill(''); over = false;
+  document.getElementById('msg').textContent = '你执 X，先手';
+  for (let i = 0; i < 9; i++) {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    el.dataset.i = i;
+    el.onclick = () => playerMove(i, el);
+    grid.appendChild(el);
+  }
+}
+
+function winner(b) {
+  for (const [a, x, c] of LINES) {
+    if (b[a] && b[a] === b[x] && b[a] === b[c]) return b[a];
+  }
+  return b.every(v => v) ? 'D' : null;
+}
+
+function playerMove(i, el) {
+  if (over || board[i]) return;
+  board[i] = 'X'; el.textContent = 'X'; el.classList.add('x');
+  const w = winner(board);
+  if (w) return end(w);
+  aiMove();
+}
+
+function aiMove() {
+  const empty = board.map((v, i) => v ? null : i).filter(v => v !== null);
+  if (!empty.length) return end(winner(board));
+  // 优先取胜，其次封堵，否则占位
+  let pick = empty[0];
+  for (const i of empty) { board[i] = 'O'; if (winner(board) === 'O') { pick = i; break; } board[i] = ''; }
+  if (board[pick] !== 'O') {
+    for (const i of empty) { board[i] = 'X'; if (winner(board) === 'X') { pick = i; break; } board[i] = ''; }
+  }
+  if (board[pick] === '') {
+    pick = empty.includes(4) ? 4 : empty[0];
+  }
+  board[pick] = 'O';
+  const el = grid.children[pick];
+  el.textContent = 'O'; el.classList.add('o');
+  end(winner(board));
+}
+
+function end(w) {
+  over = true;
+  if (w === 'X') document.getElementById('msg').textContent = '你赢了！';
+  else if (w === 'O') document.getElementById('msg').textContent = '电脑赢了！';
+  else document.getElementById('msg').textContent = '平局。';
+}
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "id": "breakout",
+  "title": "打砖块",
+  "version": "1.0.0",
+  "categories": ["街机", "休闲"],
+  "tags": ["反应", "弹跳", "单机"],
+  "rating": 4.2,
+  "age_rating": "全年龄",
+  "description": "移动挡板接住小球，反弹消掉上方全部砖块。",
+  "entry": "index.html",
+  "thumbnail": "thumb.png",
+  "featured": false
+}

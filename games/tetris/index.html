@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>俄罗斯方块</title>
+<style>
+  body { background:#000; color:#33ff33; font-family:monospace; display:flex; flex-direction:column; align-items:center; padding:16px; margin:0; }
+  h1 { margin:0 0 8px; }
+  #score { font-size:18px; margin-bottom:8px; }
+  canvas { border:2px solid #33ff33; background:#0a0a0a; }
+  #msg { color:#ffb000; min-height:24px; margin-top:8px; }
+  button { background:transparent; color:#33ff33; border:1px solid #33ff33; padding:6px 16px; font-family:monospace; cursor:pointer; margin-top:8px; }
+  button:hover { background:#33ff33; color:#000; }
+  .hint { color:#5a9a5a; font-size:12px; margin-top:6px; }
+</style>
+</head>
+<body>
+  <h1>俄罗斯方块</h1>
+  <div id="score">SCORE: 0</div>
+  <canvas id="cv" width="300" height="600"></canvas>
+  <div id="msg"></div>
+  <button onclick="start()">RESET</button>
+  <div class="hint">← → 移动 · ↑ 旋转 · ↓ 加速 · 空格 直落</div>
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const COLS = 10, ROWS = 20, S = 30;
+const SHAPES = {
+  I: [[1,1,1,1]],
+  O: [[1,1],[1,1]],
+  T: [[0,1,0],[1,1,1]],
+  S: [[0,1,1],[1,1,0]],
+  Z: [[1,1,0],[0,1,1]],
+  J: [[1,0,0],[1,1,1]],
+  L: [[0,0,1],[1,1,1]],
+};
+const KEYS = Object.keys(SHAPES);
+let board, piece, score, timer, dropMs = 800;
+
+function emptyBoard() { return Array.from({length: ROWS}, () => Array(COLS).fill(0)); }
+
+function randomPiece() {
+  const type = KEYS[Math.floor(Math.random() * KEYS.length)];
+  const shape = SHAPES[type].map(r => [...r]);
+  return { shape, x: Math.floor((COLS - shape[0].length) / 2), y: 0, type };
+}
+
+function collides(p, dx = 0, dy = 0, shape = p.shape) {
+  for (let r = 0; r < shape.length; r++) {
+    for (let c = 0; c < shape[r].length; c++) {
+      if (!shape[r][c]) continue;
+      const x = p.x + c + dx, y = p.y + r + dy;
+      if (x < 0 || x >= COLS || y >= ROWS) return true;
+      if (y >= 0 && board[y][x]) return true;
+    }
+  }
+  return false;
+}
+
+function rotate() {
+  const rotated = piece.shape[0].map((_, i) => piece.shape.map(row => row[i]).reverse());
+  if (!collides(piece, 0, 0, rotated)) piece.shape = rotated;
+}
+
+function merge() {
+  piece.shape.forEach((row, r) => row.forEach((v, c) => {
+    if (v) board[piece.y + r][piece.x + c] = piece.type;
+  }));
+}
+
+function clearLines() {
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r].every(v => v)) {
+      board.splice(r, 1);
+      board.unshift(Array(COLS).fill(0));
+      cleared++;
+      r++;
+    }
+  }
+  if (cleared) { score += cleared * 100; document.getElementById('score').textContent = 'SCORE: ' + score; }
+}
+
+function tick() {
+  if (!collides(piece, 0, 1)) { piece.y++; }
+  else {
+    merge();
+    clearLines();
+    piece = randomPiece();
+    if (collides(piece)) { gameOver(); }
+  }
+  draw();
+}
+
+function hardDrop() {
+  while (!collides(piece, 0, 1)) piece.y++;
+  tick();
+}
+
+function draw() {
+  ctx.fillStyle = '#0a0a0a';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  const colors = { I:'#33ff33', O:'#ffb000', T:'#aaffaa', S:'#4aca4a', Z:'#6aea6a', J:'#1a8f1a', L:'#2a8a2a' };
+  board.forEach((row, y) => row.forEach((v, x) => {
+    if (v) { ctx.fillStyle = colors[v]; ctx.fillRect(x*S+1, y*S+1, S-2, S-2); }
+  }));
+  piece.shape.forEach((row, r) => row.forEach((v, c) => {
+    if (v) { ctx.fillStyle = colors[piece.type]; ctx.fillRect((piece.x+c)*S+1, (piece.y+r)*S+1, S-2, S-2); }
+  }));
+}
+
+function gameOver() {
+  clearInterval(timer);
+  document.getElementById('msg').textContent = 'GAME OVER! SCORE: ' + score;
+}
+
+function start() {
+  board = emptyBoard();
+  piece = randomPiece();
+  score = 0;
+  document.getElementById('score').textContent = 'SCORE: 0';
+  document.getElementById('msg').textContent = '';
+  clearInterval(timer);
+  timer = setInterval(tick, dropMs);
+  draw();
+}
+
+document.addEventListener('keydown', e => {
+  const map = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowDown:[0,1] };
+  if (e.key === 'ArrowUp') { e.preventDefault(); rotate(); }
+  else if (e.key === ' ') { e.preventDefault(); hardDrop(); }
+  else if (map[e.key]) {
+    e.preventDefault();
+    const [dx, dy] = map[e.key];
+    if (!collides(piece, dx, dy)) { piece.x += dx; piece.y += dy; draw(); }
+  }
+});
+start();
+</script>
+</body>
+</html>

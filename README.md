@@ -32,17 +32,22 @@
 FastAPI · Jinja2 · SQLite · 原生 HTML/CSS/JS · PyInstaller · uvicorn
 
 平台层用 Python 负责路由、扫描、筛选、热度统计；游戏本体为 HTML5 单文件小游戏（JS），
-由 Python 统一挂载在 `/games` 下。也可通过 `/launch` 拉起同目录的本地 exe。
+由 Python 统一挂载在 `/games` 下。本地桌面模式可通过 `/launch` 拉起同目录 exe；Web 环境禁用该能力。
+
+## 运行形态
+
+- **Web（主维护路径）**：`python app.py`，浏览器访问，容器化部署见 [`docs/deployment.md`](docs/deployment.md)。
+- **桌面分发（薄套壳）**：`desktop.py` 基于 webview 复用同一后端，打包给不想开浏览器的用户。
+- **已归档（实验）**：`native_app.py`（PyQt6 原生窗口）不再随主线演进；`main.py` 为开机动画原型。
 
 ## 快速开始
 
 ```bash
-# 1. 安装依赖
+# 1. 安装依赖（Web + 测试）
 pip install -r requirements.txt
 
 # 2. 启动服务（开发模式）
 python app.py
-#   或：python main.py   （带开机动画的窗口形态）
 
 # 3. 浏览器打开
 #   http://127.0.0.1:8000
@@ -56,20 +61,19 @@ python app.py
 ```
 gamehub/
 ├── app.py                 # FastAPI 入口：启动即扫描 games/，渲染首页
-├── main.py                # 带开机动画的窗口形态入口
-├── desktop.py             # 桌面启动器（.bat 调用）
-├── native_app.py          # 原生窗口外壳
-├── game_window.py         # 游戏窗口
+├── desktop.py             # 桌面薄套壳（webview 复用后端）
+├── native_app.py          # 【归档/实验】PyQt6 原生窗口，不随主线演进
+├── main.py                 # 开机动画原型（实验）
 ├── core/
-│   ├── scanner.py         # 扫描 games/，解析 manifest.json
-│   └── registry.py        # 游戏注册表（内存索引 + SQLite 持久化）
+│   ├── scanner.py         # 扫描 games/，校验并解析 manifest.json
+│   ├── registry.py        # 注册表：查询/筛选/排序 + SQLite 热度持久化
+│   └── stats.py            # SQLite 热度存储 + 短窗去重防刷
 ├── templates/             # Jinja2 模板（CRT 外壳 / 首页 / 游戏运行页）
 ├── static/                # 主题 CSS / 图片 / JS
-├── games/                 # ★ 游戏库：后期加游戏只动这里
-│   ├── 2048/
-│   ├── snake/
-│   └── notepad_demo/
-├── data/                  # SQLite 与统计
+├── games/                 # ★ 游戏库：后期加游戏只动这里（含 _template 与 README）
+├── docs/                  # 部署指南、阶段复盘
+├── data/                  # SQLite 与统计（运行时生成）
+├── tests/                 # pytest 用例
 └── requirements.txt
 ```
 

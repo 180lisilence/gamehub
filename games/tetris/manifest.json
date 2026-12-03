@@ -1,0 +1,13 @@
+{
+  "id": "tetris",
+  "title": "俄罗斯方块",
+  "version": "1.0.0",
+  "categories": ["街机", "休闲"],
+  "tags": ["经典", "反应", "单机"],
+  "rating": 4.6,
+  "age_rating": "全年龄",
+  "description": "移动旋转下落方块，凑满整行消除，挑战高分。",
+  "entry": "index.html",
+  "thumbnail": "thumb.png",
+  "featured": true
+}
