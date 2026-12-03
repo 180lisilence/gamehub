@@ -123,6 +123,25 @@ def index(
     )
 
 
+@app.get("/healthz")
+def healthz():
+    """健康检查：返回服务与数据库状态，供监控/部署探活。"""
+    db_ok = True
+    try:
+        registry._stats.get("__health__")
+    except OSError:
+        db_ok = False
+    return {"status": "ok" if db_ok else "degraded", "games": len(registry.all), "db": db_ok}
+
+
+@app.get("/api/games/skipped")
+def skipped_games():
+    """列出校验未通过、被跳过的游戏目录及原因。"""
+    return {
+        "skipped": [{"folder": s.folder, "reason": s.reason} for s in registry.skipped],
+    }
+
+
 @app.get("/play/{game_id}", response_class=HTMLResponse)
 def play(request: Request, game_id: str):
     game = registry.get_by_id(game_id)

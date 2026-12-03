@@ -1,12 +1,16 @@
 """
-scanner.py — 扫描 games/ 目录，解析每个游戏的 manifest.json
+scanner.py — 扫描 games/ 目录，解析并校验每个游戏的 manifest.json。
+
 后期加游戏 = 复制文件夹 + 写 manifest.json，平台代码零改动。
+校验不通过的条目会被跳过，并记录原因（folder + reason），便于排查。
 """
 from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+
+VALID_TYPES = {"html", "exe"}
 
 
 @dataclass
@@ -37,70 +41,127 @@ class Game:
         return asdict(self)
 
 
-def _manifest_schema_ok(data: dict) -> bool:
-    """manifest 至少要有 id 和 title。"""
-    return bool(data.get("id") and data.get("title"))
+@dataclass
+class Skipped:
+    """被跳过的游戏目录及原因。"""
+    folder: str
+    reason: str
 
 
-def scan_games(games_dir: str | Path) -> list[Game]:
-    """
-    扫描 games/ 下所有子目录，读取 manifest.json，返回 Game 列表。
-    损坏的 manifest 会被跳过并打印警告，不影响其他游戏。
-    """
+@dataclass
+class ScanResult:
+    games: list[Game] = field(default_factory=list)
+    skipped: list[Skipped] = field(default_factory=list)
+
+
+def _as_str_list(value: object) -> list[str] | None:
+    """要求值是字符串列表；不是则返回 None。"""
+    if not isinstance(value, list):
+        return None
+    if not all(isinstance(item, str) for item in value):
+        return None
+    return list(value)
+
+
+def _validate(raw: object) -> tuple[dict | None, str | None]:
+    """校验 manifest 内容，返回 (规范化字段 dict, 错误原因)。通过时 reason 为 None。"""
+    if not isinstance(raw, dict):
+        return None, "manifest 不是 JSON 对象"
+
+    game_id = raw.get("id")
+    title = raw.get("title")
+    if not isinstance(game_id, str) or not game_id.strip():
+        return None, "缺少或非法的 id（需非空字符串）"
+    if not isinstance(title, str) or not title.strip():
+        return None, "缺少或非法的 title（需非空字符串）"
+
+    g_type = raw.get("type", "html")
+    if g_type not in VALID_TYPES:
+        return None, f"非法 type: {g_type!r}（允许 {sorted(VALID_TYPES)}）"
+
+    categories = _as_str_list(raw.get("categories", []))
+    if categories is None:
+        return None, "categories 需为字符串列表"
+    tags = _as_str_list(raw.get("tags", []))
+    if tags is None:
+        return None, "tags 需为字符串列表"
+
+    rating = raw.get("rating", 0)
+    if not isinstance(rating, (int, float)) or isinstance(rating, bool):
+        return None, "rating 需为数字"
+
+    def _str(key: str, default: str) -> str:
+        val = raw.get(key, default)
+        return val if isinstance(val, str) else default
+
+    fields = {
+        "id": game_id.strip(),
+        "title": title.strip(),
+        "version": _str("version", "1.0.0"),
+        "categories": categories,
+        "tags": tags,
+        "rating": float(rating),
+        "age_rating": _str("age_rating", "全年龄"),
+        "description": _str("description", ""),
+        "entry": _str("entry", "index.html"),
+        "thumbnail": _str("thumbnail", ""),
+        "featured": bool(raw.get("featured", False)),
+        "type": g_type,
+        "exe": _str("exe", ""),
+    }
+    return fields, None
+
+
+def scan_with_skipped(games_dir: str | Path) -> ScanResult:
+    """扫描目录，返回成功加载的游戏与被跳过条目（含原因）。"""
     games_path = Path(games_dir)
+    result = ScanResult()
     if not games_path.exists():
-        return []
+        return result
 
-    games: list[Game] = []
     for child in sorted(games_path.iterdir()):
         if not child.is_dir():
             continue
+        # 忽略模板/隐藏目录（_template、.xxx），不计入跳过项
+        if child.name.startswith(("_", ".")):
+            continue
         manifest_file = child / "manifest.json"
         if not manifest_file.exists():
-            print(f"[scanner] 跳过 {child.name}: 缺少 manifest.json")
+            result.skipped.append(Skipped(child.name, "缺少 manifest.json"))
             continue
 
         try:
             raw = json.loads(manifest_file.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
-            print(f"[scanner] 跳过 {child.name}: manifest.json 解析失败 ({e})")
+            result.skipped.append(Skipped(child.name, f"JSON 解析失败: {e}"))
             continue
 
-        if not _manifest_schema_ok(raw):
-            print(f"[scanner] 跳过 {child.name}: manifest 缺少 id/title")
+        fields, reason = _validate(raw)
+        if reason is not None:
+            result.skipped.append(Skipped(child.name, reason))
             continue
 
-        thumb = raw.get("thumbnail", "")
+        thumb = fields["thumbnail"]
         has_thumb = bool(thumb) and (child / thumb).exists()
 
-        g_type = raw.get("type", "html")
-        exe_rel = raw.get("exe", "")
-        # exe 路径：支持相对游戏文件夹，也支持绝对路径
+        exe_rel = fields["exe"]
         has_exe = False
-        if g_type == "exe" and exe_rel:
+        if fields["type"] == "exe" and exe_rel:
             exe_candidate = Path(exe_rel)
             if not exe_candidate.is_absolute():
                 exe_candidate = child / exe_rel
             has_exe = exe_candidate.exists()
 
-        game = Game(
-            id=raw["id"],
-            title=raw["title"],
-            version=raw.get("version", "1.0.0"),
-            categories=list(raw.get("categories", [])),
-            tags=list(raw.get("tags", [])),
-            rating=float(raw.get("rating", 0)),
-            age_rating=raw.get("age_rating", "全年龄"),
-            description=raw.get("description", ""),
-            entry=raw.get("entry", "index.html"),
-            thumbnail=thumb,
-            featured=bool(raw.get("featured", False)),
-            type=g_type,
-            exe=exe_rel,
+        result.games.append(Game(
             folder=child.name,
             has_thumbnail=has_thumb,
             has_exe=has_exe,
-        )
-        games.append(game)
+            **fields,
+        ))
 
-    return games
+    return result
+
+
+def scan_games(games_dir: str | Path) -> list[Game]:
+    """兼容旧接口：只返回成功加载的游戏列表。"""
+    return scan_with_skipped(games_dir).games

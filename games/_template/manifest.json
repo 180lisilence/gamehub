@@ -1,0 +1,13 @@
+{
+  "id": "my_game",
+  "title": "我的游戏",
+  "version": "1.0.0",
+  "categories": ["休闲"],
+  "tags": ["单机"],
+  "rating": 4.0,
+  "age_rating": "全年龄",
+  "description": "一句话介绍玩法。",
+  "entry": "index.html",
+  "thumbnail": "thumb.png",
+  "featured": false
+}

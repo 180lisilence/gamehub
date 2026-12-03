@@ -75,7 +75,14 @@ gamehub/
 
 ## 如何添加一款新游戏
 
-在 `games/` 下新建 `<game_id>/`，放入游戏本体 `index.html`（可带自己的 js/css）和缩略图，再写一份 `manifest.json`：
+最快方式用脚手架自动生成目录、`index.html` 与 `manifest.json`：
+
+```bash
+python tools/new_game.py                      # 交互式
+python tools/new_game.py --id brick --title "打砖块" --categories "街机,休闲"
+```
+
+也可手动：在 `games/` 下新建 `<game_id>/`，放入游戏本体 `index.html`（可带自己的 js/css）和缩略图，再写一份 `manifest.json`：
 
 ```json
 {

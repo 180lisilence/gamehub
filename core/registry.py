@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .scanner import Game, scan_games
+from .scanner import Game, Skipped, scan_with_skipped
 from .stats import StatsStore
 
 
@@ -13,14 +13,17 @@ class GameRegistry:
     def __init__(self, games_dir: str, db_path: str | Path | None = None):
         self.games_dir = Path(games_dir)
         self._games: list[Game] = []
+        self._skipped: list[Skipped] = []
         # 默认数据库放在 games/ 同级 data/ 目录；测试可注入临时 db_path
         if db_path is None:
             db_path = self.games_dir.parent / "data" / "stats.db"
         self._stats = StatsStore(db_path)
 
     def reload(self) -> None:
-        """重新扫描 games/ 目录，并把数据库里的热度统计回填到游戏对象上。"""
-        self._games = scan_games(str(self.games_dir))
+        """重新扫描 games/ 目录，回填热度统计，并记录被跳过的条目。"""
+        scan = scan_with_skipped(str(self.games_dir))
+        self._games = scan.games
+        self._skipped = scan.skipped
         stats = self._stats.load_all()
         for g in self._games:
             entry = stats.get(g.id) or {"plays": 0, "last_played": ""}
@@ -38,6 +41,11 @@ class GameRegistry:
     @property
     def all(self) -> list[Game]:
         return self._games
+
+    @property
+    def skipped(self) -> list[Skipped]:
+        """校验未通过、被跳过的游戏目录及原因。"""
+        return self._skipped
 
     def get_by_id(self, game_id: str) -> Game | None:
         for g in self._games:

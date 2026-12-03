@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from core.scanner import scan_games
+from core.scanner import scan_games, scan_with_skipped
 
 
 def _make(dir_path: Path, name: str, raw: dict | str) -> None:
@@ -48,6 +48,24 @@ def test_skip_missing_id_or_title(tmp_path: Path):
     _make(tmp_path, "ok", {"id": "ok", "title": "OK"})
     games = scan_games(tmp_path)
     assert [g.id for g in games] == ["ok"]
+
+
+def test_skipped_records_reasons(tmp_path: Path):
+    (tmp_path / "no_manifest").mkdir()  # 空目录，无 manifest.json
+    _make(tmp_path, "broken", "{bad json")
+    _make(tmp_path, "no_title", {"id": "x"})
+    _make(tmp_path, "bad_type", {"id": "b", "title": "B", "type": "flash"})
+    _make(tmp_path, "bad_cats", {"id": "c", "title": "C", "categories": "休闲"})
+    _make(tmp_path, "ok", {"id": "ok", "title": "OK"})
+
+    result = scan_with_skipped(tmp_path)
+    assert [g.id for g in result.games] == ["ok"]
+    reasons = {s.folder: s.reason for s in result.skipped}
+    assert "缺少 manifest.json" in reasons["no_manifest"]
+    assert "JSON 解析失败" in reasons["broken"]
+    assert "title" in reasons["no_title"]
+    assert "type" in reasons["bad_type"]
+    assert "categories" in reasons["bad_cats"]
 
 
 def test_thumbnail_and_exe_flags(tmp_path: Path):
