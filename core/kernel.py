@@ -15,6 +15,9 @@ _RUNTIME_FIELDS = ("plays", "last_played")
 # 排序方式白名单；未识别值视为默认（按原始顺序）。
 _SORT_KEYS = {"popular", "recent"}
 
+# 每页默认条数；后端路由、JS 前端分页共用这一单一来源。
+PER_PAGE = 12
+
 
 def _matches_search(game: Game, keyword: str) -> bool:
     kw = keyword.lower()
@@ -89,7 +92,7 @@ def similar_games(target: Game, games: list[Game], limit: int = 6) -> list[Game]
 
 
 def paginate(
-    items: list[Game], page: int, per_page: int = 12
+    items: list[Game], page: int, per_page: int = PER_PAGE
 ) -> tuple[list[Game], int, int, int]:
     """分页切片。
 

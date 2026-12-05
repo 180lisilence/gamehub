@@ -3,7 +3,7 @@
 
 {% block content %}
 <section class="boot">
-    <p class="boot-line">$ INITIALIZING TERMINAL ARCADE ... OK</p>
+    <p class="boot-line">$ INITIALIZING {{ platform_name }} ... OK</p>
     <p class="boot-line">$ LOADING {{ total }} GAMES ... OK</p>
 </section>
 
@@ -86,7 +86,7 @@
     <div class="game-list">
         {% for g in games %}
         <div class="list-row">
-            <span class="row-num">[{{ "%02d"|format(loop.index + (page-1)*12) }}]</span>
+            <span class="row-num">[{{ "%02d"|format(loop.index + (page-1)*per_page) }}]</span>
             <a href="/play/{{ g.id }}" class="row-link">{{ g.title }}{% if g.type == "exe" %} <span style="color:#ffb000;">[EXE]</span>{% endif %}{% if g.placeholder %} <span style="color:#888;">[占位演示]</span>{% endif %}</a>
             <span class="row-plays">▶ {{ g.plays }}</span>
             <span class="row-rating">★ {{ g.rating }}</span>
@@ -120,9 +120,9 @@
 
 <!-- 内容板块 -->
 <section class="section text-block">
-    <h2 class="section-title">// ABOUT TERMINAL ARCADE</h2>
+    <h2 class="section-title">// ABOUT {{ platform_name }}</h2>
     <p>
-        TERMINAL ARCADE 是一个纯浏览器终端风格游戏平台。
+        {{ platform_name }} 是一个纯浏览器终端风格游戏平台。
         所有游戏点开即玩，无需下载、无需注册。
         支持电脑、平板、手机。每周上新。
     </p>

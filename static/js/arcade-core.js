@@ -11,6 +11,9 @@
 export const SORT_POPULAR = "popular";
 export const SORT_RECENT = "recent";
 
+/** 每页默认条数；前端分页与 Python 内核保持同一默认值。 */
+export const PER_PAGE = 12;
+
 /** 本地数据导出/导入的 schema 版本；不兼容升级时整体换键并做迁移。 */
 export const DATA_SCHEMA = "arcade-local/v1";
 
@@ -133,7 +136,7 @@ export function similarGames(target, games, limit = 6) {
 }
 
 /** 分页切片；页码越界收敛到合法区间。 */
-export function paginate(items, page, perPage = 12) {
+export function paginate(items, page, perPage = PER_PAGE) {
   const total = items.length;
   const totalPages = total > 0 ? Math.ceil(total / perPage) : 1;
   let clamped = Number(page) || 1;

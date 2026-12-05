@@ -23,7 +23,12 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from core import kernel
 from core.registry import GameRegistry
+
+# 平台展示名与每页条数（单一来源，避免多处内联字面量）。
+PLATFORM_NAME = "TERMINAL ARCADE"
+PER_PAGE = kernel.PER_PAGE
 
 # ---- 路径处理：兼容 PyInstaller 打包 ----
 # 打包后：templates/static 在 _MEIPASS 临时目录；games/ 在 exe 旁边（外部，方便加游戏）
@@ -52,7 +57,7 @@ async def lifespan(app: FastAPI):
     registry.close()
 
 
-app = FastAPI(title="TERMINAL ARCADE", lifespan=lifespan)
+app = FastAPI(title=PLATFORM_NAME, lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -128,13 +133,7 @@ def index(
     filtered = registry.filter(category=category, tag=tag, search=q, sort=sort)
     featured = registry.featured
 
-    # 分页（每页 12 款）
-    per_page = 12
-    total = len(filtered)
-    total_pages = max(1, (total + per_page - 1) // per_page)
-    page = max(1, min(page, total_pages))
-    start = (page - 1) * per_page
-    page_items = filtered[start:start + per_page]
+    page_items, total, total_pages, page = kernel.paginate(filtered, page, PER_PAGE)
 
     query = _query_params(category, tag, q, sort)
 
@@ -142,7 +141,8 @@ def index(
         request,
         "index.html",
         {
-            "platform_name": "TERMINAL ARCADE",
+            "platform_name": PLATFORM_NAME,
+            "per_page": PER_PAGE,
             "games": page_items,
             "featured_games": featured,
             "categories": registry.categories(),
@@ -196,7 +196,7 @@ def play(request: Request, game_id: str):
         {
             "game": game,
             "game_url": f"/games/{game.folder}/{game.entry}",
-            "platform_name": "TERMINAL ARCADE",
+            "platform_name": PLATFORM_NAME,
             "desktop_mode": DESKTOP_MODE,
         },
     )

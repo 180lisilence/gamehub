@@ -17,14 +17,28 @@ import {
   createStore,
   browserStorage,
   STATUS,
+  PER_PAGE,
 } from "./arcade-core.js";
-
-const PER_PAGE = 12;
 
 /** 本机当前版本；更新清单版本高于它才提示更新。 */
 const APP_VERSION = "1.0.0";
 /** 更新清单地址（唯一允许的联网项；仅在手动检查更新时拉取）。 */
 const UPDATE_MANIFEST_URL = "./latest.json";
+/** Service Worker 注册路径。 */
+const SW_URL = "./sw.js";
+/** 导出备份文件名。 */
+const BACKUP_FILE_NAME = "terminal-arcade-backup.json";
+
+/** 更新暂存 IndexedDB 库名 / 仓库名 / 记录键。 */
+const UPDATE_DB_NAME = "arcade_local";
+const UPDATE_STORE = "updates";
+const UPDATE_KEY = "pending";
+
+/** 桌面壳 JS 桥等待：重试次数与每次间隔（毫秒）。 */
+const BRIDGE_POLL_RETRIES = 15;
+const BRIDGE_POLL_INTERVAL_MS = 100;
+/** 搜索输入防抖时长（毫秒）。 */
+const SEARCH_DEBOUNCE_MS = 180;
 
 // 资源路径按模块位置推导，便于子路径部署与纯静态打包。
 const SCRIPT_DIR = new URL(".", import.meta.url);
@@ -67,10 +81,10 @@ const UPDATE_STORE = {
   open() {
     return new Promise((resolve, reject) => {
       if (!("indexedDB" in window)) return reject(new Error("IndexedDB 不可用"));
-      const req = indexedDB.open("arcade_local", 1);
+      const req = indexedDB.open(UPDATE_DB_NAME, 1);
       req.onupgradeneeded = () => {
-        if (!req.result.objectStoreNames.contains("updates")) {
-          req.result.createObjectStore("updates");
+        if (!req.result.objectStoreNames.contains(UPDATE_STORE)) {
+          req.result.createObjectStore(UPDATE_STORE);
         }
       };
       req.onsuccess = () => { UPDATE_STORE.db = req.result; resolve(req.result); };
@@ -80,8 +94,8 @@ const UPDATE_STORE = {
   async put(value) {
     const db = await this.open();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction("updates", "readwrite");
-      tx.objectStore("updates").put(value, "pending");
+      const tx = db.transaction(UPDATE_STORE, "readwrite");
+      tx.objectStore(UPDATE_STORE).put(value, UPDATE_KEY);
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     });
@@ -89,7 +103,7 @@ const UPDATE_STORE = {
   async get() {
     const db = await this.open();
     return new Promise((resolve, reject) => {
-      const r = db.transaction("updates").objectStore("updates").get("pending");
+      const r = db.transaction(UPDATE_STORE).objectStore(UPDATE_STORE).get(UPDATE_KEY);
       r.onsuccess = () => resolve(r.result || null);
       r.onerror = () => reject(r.error);
     });
@@ -97,8 +111,8 @@ const UPDATE_STORE = {
   async clear() {
     const db = await this.open();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction("updates", "readwrite");
-      tx.objectStore("updates").delete("pending");
+      const tx = db.transaction(UPDATE_STORE, "readwrite");
+      tx.objectStore(UPDATE_STORE).delete(UPDATE_KEY);
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     });
@@ -108,8 +122,8 @@ const UPDATE_STORE = {
 /** 桌面壳 JS 桥可能晚于页面就绪注入；短轮询等待，仍无桥再按浏览器环境降级。 */
 async function getBridgeApi() {
   if (window.pywebview && window.pywebview.api) return window.pywebview.api;
-  for (let i = 0; i < 15; i += 1) {
-    await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < BRIDGE_POLL_RETRIES; i += 1) {
+    await new Promise((r) => setTimeout(r, BRIDGE_POLL_INTERVAL_MS));
     if (window.pywebview && window.pywebview.api) return window.pywebview.api;
   }
   return null;
@@ -121,7 +135,7 @@ const esc = (value) =>
   }[c]));
 
 /** 防抖：搜索输入等高频事件合并到一次渲染。 */
-function debounce(fn, waitMs = 180) {
+function debounce(fn, waitMs = SEARCH_DEBOUNCE_MS) {
   let timer = null;
   return (...args) => {
     if (timer) clearTimeout(timer);
@@ -432,7 +446,7 @@ function exportBackup() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "terminal-arcade-backup.json";
+  a.download = BACKUP_FILE_NAME;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -657,7 +671,7 @@ async function boot() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register(SW_URL).catch(() => {});
   }
 
   // 申请本机持久化，降低收藏/最高分/存档被浏览器回收的概率（尽力而为）。

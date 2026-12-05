@@ -24,6 +24,13 @@ else:
 ENTRY_HTML = BUNDLE_DIR / "static" / "arcade.html"
 GAMES_DIR = BUNDLE_DIR / "games"
 
+# 桌面窗口展示常量（标题 / 尺寸 / 背景色），集中在此便于统一调整。
+PLATFORM_NAME = "TERMINAL ARCADE"
+WINDOW_TITLE = f"{PLATFORM_NAME} — 终端街机"
+WINDOW_WIDTH = 1100
+WINDOW_HEIGHT = 800
+WINDOW_BG = "#000000"
+
 
 def _resolve_exe(game_folder: str, exe_rel: str) -> Path | None:
     """解析游戏 EXE 路径：仅允许游戏目录内的相对路径，拒绝穿越/越界绝对路径。"""
@@ -59,12 +66,12 @@ def main() -> None:
 
     api = DesktopApi()
     webview.create_window(
-        "TERMINAL ARCADE — 终端街机",
+        WINDOW_TITLE,
         url=ENTRY_HTML.as_uri(),
-        width=1100,
-        height=800,
+        width=WINDOW_WIDTH,
+        height=WINDOW_HEIGHT,
         resizable=True,
-        background_color="#000000",
+        background_color=WINDOW_BG,
         js_api=api,
     )
     # 本机能力经 JS 桥暴露为 window.pywebview.api；前端按需调用。
