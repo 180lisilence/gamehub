@@ -1,5 +1,5 @@
 # ---- 桌面外壳运行依赖（desktop.py 主线；Web 容器与 CI 不安装本文件）----
-pywebview>=5.0
+pywebview>=6.2.1
 
 # legacy/ 归档原型（PyQt6 / PyQt6-WebEngine / opencv-python）与开发期缩略图工具
 # （tools/make_thumbs.py 依赖 pillow）均不进入主线桌面包，按需单独安装。
