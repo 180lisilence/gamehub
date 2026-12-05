@@ -28,3 +28,14 @@ jobs:
 
       - name: Test + coverage (pytest, 门槛 80%)
         run: pytest -q --cov=core --cov=app --cov-report=term --cov-fail-under=80
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test JS local-first core (node)
+        run: node --test tests/js/arcade-core.test.mjs
+
+      - name: Build static package + relative-path audit
+        run: python tools/build_static.py --out dist-ci

@@ -80,3 +80,11 @@ def test_recent_sort_orders_by_last_played(game_factory):
 def test_get_by_id_missing_returns_none(game_factory):
     _, registry = game_factory(BASE_MANIFESTS)
     assert registry.get_by_id("nope") is None
+
+
+def test_record_play_unknown_id_writes_no_orphan(game_factory):
+    _, registry = game_factory(BASE_MANIFESTS)
+    recorded = registry.record_play("does_not_exist", client_key="ip-z")
+    assert recorded is False
+    # 未知 id 不应在 stats 表留下孤儿记录
+    assert "does_not_exist" not in registry._stats.load_all()

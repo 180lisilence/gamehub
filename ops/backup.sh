@@ -10,7 +10,14 @@ mkdir -p "$BACKUP_DIR"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 ARCHIVE="$BACKUP_DIR/arcade-$STAMP.tar.gz"
 
-tar -czf "$ARCHIVE" -C "$ROOT" data/stats.db games
+# 数据库可能尚未生成（首次运行/全新部署），缺失时跳过，避免 set -e 下 tar 直接失败。
+TAR_ARGS=("games")
+DB_FILE="$ROOT/data/stats.db"
+[ -f "$DB_FILE" ] && TAR_ARGS+=("data/stats.db")
+[ -f "$DB_FILE-wal" ] && TAR_ARGS+=("data/stats.db-wal")
+[ -f "$DB_FILE-shm" ] && TAR_ARGS+=("data/stats.db-shm")
+
+tar -czf "$ARCHIVE" -C "$ROOT" "${TAR_ARGS[@]}"
 
 # 清理 14 天前的旧备份
 find "$BACKUP_DIR" -name 'arcade-*.tar.gz' -mtime +14 -delete

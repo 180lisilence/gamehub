@@ -25,8 +25,54 @@
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const W = cv.width, H = cv.height;
-let bricks, ball, paddle, score, running, raf;
+let bricks, ball, paddle, score, running, raf, ended;
 const ROWS = 4, COLS = 8, BW = 52, BH = 16, GAP = 6, TOP = 30;
+
+// 本地事件上报（父页面终端街机壳闭环，不经服务器）。
+const Arcade = {
+  id: 'breakout',
+  emit(type, extra) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(Object.assign({ type, gameId: this.id }, extra || {}), '*');
+    }
+  },
+  ready() { this.emit('arcade:ready'); },
+  start() { this.emit('arcade:start'); },
+  score(s) { this.emit('arcade:score', { score: s }); },
+  over(s, won) { this.emit('arcade:gameover', { score: s, won: !!won }); },
+  save(state) { this.emit('arcade:save', { state }); }
+};
+
+function snapshot() {
+  return {
+    bricks: bricks.map(b => ({ x: b.x, y: b.y, alive: b.alive })),
+    ball: { x: ball.x, y: ball.y, dx: ball.dx, dy: ball.dy, r: ball.r },
+    paddle: { x: paddle.x, w: paddle.w, h: paddle.h },
+    score,
+    ended,
+  };
+}
+
+function restore(state) {
+  if (!state || !Array.isArray(state.bricks) || !state.ball) return;
+  bricks = state.bricks.map(b => ({ x: b.x, y: b.y, alive: b.alive }));
+  ball = { x: state.ball.x, y: state.ball.y, dx: state.ball.dx, dy: state.ball.dy, r: state.ball.r };
+  paddle = { x: state.paddle.x, w: state.paddle.w, h: state.paddle.h };
+  score = Number(state.score) || 0;
+  ended = !!state.ended;
+  running = !ended;
+  document.getElementById('score').textContent = 'SCORE: ' + score;
+  cancelAnimationFrame(raf);
+  if (running) loop(); else draw();
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return;
+  const d = e.data || {};
+  if (d.gameId !== Arcade.id) return;
+  if (d.type === 'arcade:load') restore(d.state);
+  else if (d.type === 'arcade:save-request') Arcade.save(snapshot());
+});
 
 function resetBricks() {
   bricks = [];
@@ -43,7 +89,9 @@ function start() {
   paddle = { x: W/2 - 50, w: 100, h: 12 };
   ball = { x: W/2, y: H - 40, dx: 3, dy: -3, r: 7 };
   running = true;
+  ended = false;
   cancelAnimationFrame(raf);
+  Arcade.start();
   loop();
 }
 
@@ -80,12 +128,13 @@ function loop() {
       ball.dy *= -1;
       score += 10;
       document.getElementById('score').textContent = 'SCORE: ' + score;
+      Arcade.score(score);
       break;
     }
   }
 
-  if (ball.y > H) { running = false; document.getElementById('msg').textContent = 'GAME OVER! SCORE: ' + score; }
-  if (bricks.every(b => !b.alive)) { running = false; document.getElementById('msg').textContent = 'YOU WIN! SCORE: ' + score; }
+  if (ball.y > H && !ended) { ended = true; running = false; Arcade.save(snapshot()); document.getElementById('msg').textContent = 'GAME OVER! SCORE: ' + score; Arcade.over(score, false); }
+  if (bricks.every(b => !b.alive) && !ended) { ended = true; running = false; Arcade.save(snapshot()); document.getElementById('msg').textContent = 'YOU WIN! SCORE: ' + score; Arcade.over(score, true); }
 
   draw();
   raf = requestAnimationFrame(loop);
@@ -103,6 +152,7 @@ function draw() {
   ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
   ctx.fill();
 }
+Arcade.ready();
 start();
 </script>
 </body>

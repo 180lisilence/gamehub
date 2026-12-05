@@ -376,6 +376,31 @@ body {
     text-decoration: underline;
 }
 
+.fav-btn {
+    background: transparent;
+    border: 1px solid var(--text-dim);
+    color: var(--text-dim);
+    font-family: monospace;
+    font-size: 15px;
+    cursor: pointer;
+    padding: 2px 8px;
+    min-width: 36px;
+}
+
+.fav-btn.on {
+    color: var(--amber);
+    border-color: var(--amber);
+}
+
+.fav-btn:hover {
+    border-color: var(--green);
+    color: var(--green);
+}
+
+.dim {
+    opacity: 0.5;
+}
+
 .row-rating {
     color: var(--amber);
     font-size: 14px;
@@ -582,3 +607,59 @@ body {
 .boot-bottom.open {
     transform: translateY(100%);
 }
+
+/* ---------- 可访问性：跳到主内容 ---------- */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 10001;
+    padding: 8px 14px;
+    background: var(--green);
+    color: var(--bg);
+    border-radius: 0 0 6px 0;
+}
+
+.skip-link:focus {
+    left: 0;
+}
+
+/* ---------- 虚拟方向键 / 动作键 ---------- */
+.dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(2, 48px);
+    gap: 8px;
+    justify-content: center;
+    padding: 14px 0;
+    user-select: none;
+    touch-action: manipulation;
+}
+
+.dpad-btn {
+    border: 1px solid var(--green);
+    background: rgba(51, 255, 51, 0.08);
+    color: var(--green);
+    font-family: monospace;
+    font-size: 18px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.dpad-btn:active,
+.dpad-btn:focus-visible {
+    background: rgba(51, 255, 51, 0.25);
+    outline: none;
+}
+
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 2; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-action {
+    grid-row: 1;
+    color: var(--amber, #ffb000);
+    border-color: var(--amber, #ffb000);
+}
+.dpad-action:nth-of-type(5) { grid-column: 3; }
+.dpad-action:nth-of-type(6) { grid-column: 1; }

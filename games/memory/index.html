@@ -25,7 +25,65 @@
 <script>
 const SYMBOLS = ["★","●","▲","◆","■","✚","♦","●"];
 const grid = document.getElementById('grid');
-let cards, first, lock, moves, matched;
+let cards, first, lock, moves, matched, ended;
+
+// 本地事件上报（父页面终端街机壳闭环，不经服务器）。
+const Arcade = {
+  id: 'memory',
+  emit(type, extra) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(Object.assign({ type, gameId: this.id }, extra || {}), '*');
+    }
+  },
+  ready() { this.emit('arcade:ready'); },
+  start() { this.emit('arcade:start'); },
+  score(s) { this.emit('arcade:score', { score: s }); },
+  over(s, won) { this.emit('arcade:gameover', { score: s, won: !!won }); },
+  save(state) { this.emit('arcade:save', { state }); }
+};
+
+function buildCard(sym, i) {
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.dataset.sym = sym;
+  el.dataset.idx = i;
+  el.textContent = '?';
+  el.onclick = () => flip(el);
+  grid.appendChild(el);
+  return el;
+}
+
+function snapshot() {
+  return {
+    deck: cards.map(c => c.dataset.sym),
+    done: cards.map((c, i) => c.classList.contains('done') ? i : -1).filter(i => i >= 0),
+    open: cards.map((c, i) => c.classList.contains('open') ? i : -1).filter(i => i >= 0),
+    moves, matched,
+  };
+}
+
+function restore(state) {
+  if (!state || !Array.isArray(state.deck) || !state.deck.length) return;
+  grid.innerHTML = '';
+  first = null; lock = false;
+  moves = Number(state.moves) || 0;
+  matched = Number(state.matched) || 0;
+  cards = state.deck.map((sym, i) => {
+    const el = buildCard(sym, i);
+    if (state.done.includes(i)) { el.classList.add('done'); el.textContent = sym; }
+    else if (state.open.includes(i)) { el.classList.add('open'); el.textContent = sym; }
+    return el;
+  });
+  document.getElementById('score').textContent = 'MOVES: ' + moves;
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return;
+  const d = e.data || {};
+  if (d.gameId !== Arcade.id) return;
+  if (d.type === 'arcade:load') restore(d.state);
+  else if (d.type === 'arcade:save-request') Arcade.save(snapshot());
+});
 
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -37,20 +95,12 @@ function shuffle(arr) {
 
 function start() {
   grid.innerHTML = '';
-  first = null; lock = false; moves = 0; matched = 0;
+  first = null; lock = false; moves = 0; matched = 0; ended = false;
   document.getElementById('score').textContent = 'MOVES: 0';
   document.getElementById('msg').textContent = '';
+  Arcade.start();
   const deck = shuffle([...SYMBOLS, ...SYMBOLS]);
-  cards = deck.map((sym, i) => {
-    const el = document.createElement('div');
-    el.className = 'card';
-    el.dataset.sym = sym;
-    el.dataset.idx = i;
-    el.textContent = '?';
-    el.onclick = () => flip(el);
-    grid.appendChild(el);
-    return el;
-  });
+  cards = deck.map((sym, i) => buildCard(sym, i));
 }
 
 function flip(el) {
@@ -61,13 +111,19 @@ function flip(el) {
 
   moves++;
   document.getElementById('score').textContent = 'MOVES: ' + moves;
+  Arcade.score(moves);
   const a = first, b = el;
   first = null;
 
   if (a.dataset.sym === b.dataset.sym) {
     a.classList.add('done'); b.classList.add('done');
     matched += 2;
-    if (matched === cards.length) document.getElementById('msg').textContent = 'YOU WIN! MOVES: ' + moves;
+    if (matched === cards.length && !ended) {
+      ended = true;
+      Arcade.save(snapshot());
+      document.getElementById('msg').textContent = 'YOU WIN! MOVES: ' + moves;
+      Arcade.over(moves, true);
+    }
   } else {
     lock = true;
     setTimeout(() => {
@@ -77,6 +133,7 @@ function flip(el) {
     }, 700);
   }
 }
+Arcade.ready();
 start();
 </script>
 </body>

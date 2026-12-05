@@ -138,3 +138,38 @@ def test_launch_desktop_success(desktop_env, monkeypatch):
         assert res.status_code == 200
         assert res.json()["launched"] == "app.exe"
         assert launched and launched[0][0].endswith("app.exe")
+
+
+def test_reload_requires_token_when_configured(monkeypatch):
+    monkeypatch.setattr(app_module, "ADMIN_TOKEN", "secret")
+    with TestClient(app) as client:
+        assert client.get("/reload").status_code == 401
+        assert client.get("/reload?token=wrong").status_code == 401
+        assert client.get("/reload?token=secret").status_code == 200
+        assert client.get("/reload", headers={"X-Admin-Token": "secret"}).status_code == 200
+
+
+def test_launch_placeholder_rejected(desktop_env, monkeypatch):
+    placeholder = Game(id="demo", title="Demo", type="exe", placeholder=True, folder="fxexe")
+    monkeypatch.setattr(registry, "get_by_id", lambda gid: placeholder)
+    with TestClient(app) as client:
+        res = client.get("/launch/demo")
+        assert res.status_code == 400
+        assert "占位" in res.json()["detail"]
+
+
+def test_query_params_encoded():
+    from app import _query_params
+
+    qs = _query_params(category="休闲", tag="a b&c", q="x?y", sort="popular")
+    assert " " not in qs
+    assert "休闲" not in qs  # 中文被编码
+    # & 只作为参数分隔符，值内部的 &/空格/? 已被百分号编码
+    assert "a%20b%26c" in qs
+    assert "x%3Fy" in qs
+
+
+def test_play_accepts_forwarded_for():
+    with TestClient(app) as client:
+        res = client.get("/play/2048", headers={"X-Forwarded-For": "203.0.113.7, 10.0.0.1"})
+        assert res.status_code == 200

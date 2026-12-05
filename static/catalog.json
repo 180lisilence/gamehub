@@ -1,0 +1,265 @@
+{
+  "schema": "terminal-arcade-catalog/v1",
+  "generated_at": "2026-12-05T12:44:40+00:00",
+  "count": 10,
+  "games": [
+    {
+      "id": "2048",
+      "title": "2048",
+      "version": "1.0.0",
+      "categories": [
+        "休闲",
+        "解谜"
+      ],
+      "tags": [
+        "数字",
+        "益智",
+        "单机"
+      ],
+      "rating": 4.5,
+      "age_rating": "全年龄",
+      "description": "滑动合并相同数字，挑战合成 2048！",
+      "entry": "index.html",
+      "thumbnail": "thumb.png",
+      "featured": true,
+      "type": "html",
+      "exe": "",
+      "placeholder": false,
+      "folder": "2048",
+      "has_thumbnail": true,
+      "has_exe": false
+    },
+    {
+      "id": "breakout",
+      "title": "打砖块",
+      "version": "1.0.0",
+      "categories": [
+        "街机",
+        "休闲"
+      ],
+      "tags": [
+        "反应",
+        "弹跳",
+        "单机"
+      ],
+      "rating": 4.2,
+      "age_rating": "全年龄",
+      "description": "移动挡板接住小球，反弹消掉上方全部砖块。",
+      "entry": "index.html",
+      "thumbnail": "thumb.png",
+      "featured": false,
+      "type": "html",
+      "exe": "",
+      "placeholder": false,
+      "folder": "breakout",
+      "has_thumbnail": true,
+      "has_exe": false
+    },
+    {
+      "id": "memory",
+      "title": "记忆翻牌",
+      "version": "1.0.0",
+      "categories": [
+        "解谜",
+        "休闲"
+      ],
+      "tags": [
+        "记忆",
+        "益智",
+        "单机"
+      ],
+      "rating": 4.1,
+      "age_rating": "全年龄",
+      "description": "翻开两张相同的牌配对，用最少步数完成全部配对。",
+      "entry": "index.html",
+      "thumbnail": "thumb.png",
+      "featured": false,
+      "type": "html",
+      "exe": "",
+      "placeholder": false,
+      "folder": "memory",
+      "has_thumbnail": true,
+      "has_exe": false
+    },
+    {
+      "id": "minesweeper",
+      "title": "扫雷",
+      "version": "1.0.0",
+      "categories": [
+        "解谜",
+        "街机"
+      ],
+      "tags": [
+        "经典",
+        "逻辑",
+        "单机"
+      ],
+      "rating": 4.4,
+      "age_rating": "全年龄",
+      "description": "根据数字推理周围地雷位置，避开全部雷区。",
+      "entry": "index.html",
+      "thumbnail": "thumb.png",
+      "featured": false,
+      "type": "html",
+      "exe": "",
+      "placeholder": false,
+      "folder": "minesweeper",
+      "has_thumbnail": true,
+      "has_exe": false
+    },
+    {
+      "id": "notepad_demo",
+      "title": "记事本（EXE 启动测试·占位）",
+      "version": "1.0.0",
+      "categories": [
+        "测试"
+      ],
+      "tags": [
+        "demo",
+        "exe"
+      ],
+      "rating": 5.0,
+      "age_rating": "全年龄",
+      "description": "EXE 类型启动链路的桌面演示占位：目录内未附带可执行文件，仅作展示，不可启动；接入真实 exe 后移除 placeholder 标记。",
+      "entry": "index.html",
+      "thumbnail": "",
+      "featured": false,
+      "type": "exe",
+      "exe": "notepad.exe",
+      "placeholder": true,
+      "folder": "notepad_demo",
+      "has_thumbnail": false,
+      "has_exe": false,
+      "cover": "img/covers/notepad_demo.svg"
+    },
+    {
+      "id": "puzzle15",
+      "title": "数字华容道",
+      "version": "1.0.0",
+      "categories": [
+        "解谜"
+      ],
+      "tags": [
+        "数字",
+        "滑动",
+        "单机"
+      ],
+      "rating": 4.2,
+      "age_rating": "全年龄",
+      "description": "滑动方块把 1 到 15 按顺序归位。",
+      "entry": "index.html",
+      "thumbnail": "thumb.png",
+      "featured": false,
+      "type": "html",
+      "exe": "",
+      "placeholder": false,
+      "folder": "puzzle15",
+      "has_thumbnail": true,
+      "has_exe": false
+    },
+    {
+      "id": "snake",
+      "title": "贪吃蛇",
+      "version": "1.0.0",
+      "categories": [
+        "休闲",
+        "街机"
+      ],
+      "tags": [
+        "经典",
+        "反应",
+        "单机"
+      ],
+      "rating": 4.3,
+      "age_rating": "全年龄",
+      "description": "方向键控制蛇身吃食物，越吃越长，别撞墙别咬自己。",
+      "entry": "index.html",
+      "thumbnail": "thumb.png",
+      "featured": true,
+      "type": "html",
+      "exe": "",
+      "placeholder": false,
+      "folder": "snake",
+      "has_thumbnail": true,
+      "has_exe": false
+    },
+    {
+      "id": "tetris",
+      "title": "俄罗斯方块",
+      "version": "1.0.0",
+      "categories": [
+        "街机",
+        "休闲"
+      ],
+      "tags": [
+        "经典",
+        "反应",
+        "单机"
+      ],
+      "rating": 4.6,
+      "age_rating": "全年龄",
+      "description": "移动旋转下落方块，凑满整行消除，挑战高分。",
+      "entry": "index.html",
+      "thumbnail": "thumb.png",
+      "featured": true,
+      "type": "html",
+      "exe": "",
+      "placeholder": false,
+      "folder": "tetris",
+      "has_thumbnail": true,
+      "has_exe": false
+    },
+    {
+      "id": "tictactoe",
+      "title": "井字棋",
+      "version": "1.0.0",
+      "categories": [
+        "解谜"
+      ],
+      "tags": [
+        "对战",
+        "策略",
+        "单机"
+      ],
+      "rating": 4.0,
+      "age_rating": "全年龄",
+      "description": "人机对战三连棋，先连成一线获胜。",
+      "entry": "index.html",
+      "thumbnail": "thumb.png",
+      "featured": false,
+      "type": "html",
+      "exe": "",
+      "placeholder": false,
+      "folder": "tictactoe",
+      "has_thumbnail": true,
+      "has_exe": false
+    },
+    {
+      "id": "whack",
+      "title": "打地鼠",
+      "version": "1.0.0",
+      "categories": [
+        "街机",
+        "反应"
+      ],
+      "tags": [
+        "点击",
+        "限时",
+        "单机"
+      ],
+      "rating": 4.2,
+      "age_rating": "全年龄",
+      "description": "地鼠随机钻出，30 秒内看准点击，打中越多得分越高。",
+      "entry": "index.html",
+      "thumbnail": "thumb.png",
+      "featured": false,
+      "type": "html",
+      "exe": "",
+      "placeholder": false,
+      "folder": "whack",
+      "has_thumbnail": true,
+      "has_exe": false
+    }
+  ],
+  "skipped": []
+}

@@ -81,3 +81,52 @@ def test_thumbnail_and_exe_flags(tmp_path: Path):
     g = games[0]
     assert g.has_thumbnail is True
     assert g.has_exe is True
+
+
+def test_duplicate_id_skipped(tmp_path: Path):
+    _make(tmp_path, "one", {"id": "dup", "title": "A"})
+    _make(tmp_path, "two", {"id": "dup", "title": "B"})
+    result = scan_with_skipped(tmp_path)
+    assert [g.id for g in result.games] == ["dup"]
+    assert any("重复游戏 id" in s.reason for s in result.skipped)
+
+
+def test_traversal_paths_rejected(tmp_path: Path):
+    bad = {
+        "id": "traversal",
+        "title": "T",
+        "entry": "../evil.html",
+        "thumbnail": "../../x.png",
+        "exe": "..\\escape.exe",
+    }
+    _make(tmp_path, "traversal", bad)
+    result = scan_with_skipped(tmp_path)
+    assert result.games == []
+    assert any("路径" in s.reason for s in result.skipped)
+
+
+def test_absolute_path_rejected(tmp_path: Path):
+    _make(tmp_path, "abs", {"id": "abs", "title": "A", "entry": "/etc/evil.html"})
+    result = scan_with_skipped(tmp_path)
+    assert result.games == []
+
+
+def test_rating_out_of_range_rejected(tmp_path: Path):
+    _make(tmp_path, "high", {"id": "high", "title": "H", "rating": 9.9})
+    _make(tmp_path, "low", {"id": "low", "title": "L", "rating": -1})
+    result = scan_with_skipped(tmp_path)
+    assert result.games == []
+    assert len(result.skipped) == 2
+
+
+def test_invalid_id_charset_rejected(tmp_path: Path):
+    _make(tmp_path, "bad", {"id": "bad id/../", "title": "X"})
+    result = scan_with_skipped(tmp_path)
+    assert result.games == []
+    assert any("id" in s.reason for s in result.skipped)
+
+
+def test_placeholder_flag_parsed(tmp_path: Path):
+    _make(tmp_path, "demo", {"id": "demo", "title": "Demo", "placeholder": True})
+    games = scan_games(tmp_path)
+    assert games[0].placeholder is True

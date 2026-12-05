@@ -3,8 +3,10 @@ registry.py — 游戏注册表：启动时扫描，提供查询/筛选/分页/�
 """
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
+from . import kernel
 from .scanner import Game, Skipped, scan_with_skipped
 from .stats import StatsStore
 
@@ -24,6 +26,10 @@ class GameRegistry:
         scan = scan_with_skipped(str(self.games_dir))
         self._games = scan.games
         self._skipped = scan.skipped
+        try:
+            self._stats.prune_daily()
+        except sqlite3.Error:
+            pass
         stats = self._stats.load_all()
         for g in self._games:
             entry = stats.get(g.id) or {"plays": 0, "last_played": ""}
@@ -31,13 +37,22 @@ class GameRegistry:
             g.last_played = str(entry["last_played"])
 
     def record_play(self, game_id: str, client_key: str | None = None) -> bool:
-        """记录一次游玩：写库并同步到内存对象。同客户端短窗重复进入不计入。"""
-        recorded = self._stats.record_play(game_id, client_key)
+        """记录一次游玩：写库并同步到内存对象。同客户端短窗重复进入不计入。
+
+        未知游戏 id 不写库，避免在 stats 表留下孤儿记录。
+        """
         g = self.get_by_id(game_id)
-        if g and recorded:
+        if g is None:
+            return False
+        recorded = self._stats.record_play(game_id, client_key)
+        if recorded:
             g.plays += 1
             g.last_played = str(self._stats.get(game_id)["last_played"])
         return recorded
+
+    def close(self) -> None:
+        """关闭底层统计数据库连接。"""
+        self._stats.close()
 
     @property
     def all(self) -> list[Game]:
@@ -60,18 +75,10 @@ class GameRegistry:
 
     def categories(self) -> list[str]:
         """所有出现过的分类，按出现次数排序。"""
-        counts: dict[str, int] = {}
-        for g in self._games:
-            for c in g.categories:
-                counts[c] = counts.get(c, 0) + 1
-        return sorted(counts.keys(), key=lambda c: (-counts[c], c))
+        return kernel.collect_categories(self._games)
 
     def tags(self) -> list[str]:
-        counts: dict[str, int] = {}
-        for g in self._games:
-            for t in g.tags:
-                counts[t] = counts.get(t, 0) + 1
-        return sorted(counts.keys(), key=lambda t: (-counts[t], t))
+        return kernel.collect_tags(self._games)
 
     def filter(
         self,
@@ -80,26 +87,13 @@ class GameRegistry:
         search: str | None = None,
         sort: str | None = None,
     ) -> list[Game]:
-        result = self._games
-        if category:
-            result = [g for g in result if category in g.categories]
-        if tag:
-            result = [g for g in result if tag in g.tags]
-        if search:
-            kw = search.lower()
-            result = [
-                g for g in result
-                if kw in g.title.lower()
-                or kw in g.description.lower()
-                or any(kw in t.lower() for t in g.tags)
-            ]
+        return kernel.filter_games(
+            self._games, category=category, tag=tag, search=search, sort=sort
+        )
 
-        if sort == "popular":
-            result = sorted(result, key=lambda g: (-g.plays, -g.rating, g.title))
-        elif sort == "recent":
-            result = sorted(
-                result,
-                key=lambda g: (g.last_played or "0000",),
-                reverse=True,
-            )
-        return result
+    def similar_to(self, game_id: str, limit: int = 6) -> list[Game]:
+        """基于标签 / 分类重合度推荐相似游戏；目标不存在时返回空列表。"""
+        target = self.get_by_id(game_id)
+        if target is None:
+            return []
+        return kernel.similar_games(target, self._games, limit=limit)

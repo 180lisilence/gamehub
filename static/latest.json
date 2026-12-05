@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "build": 1,
+  "channel": "stable",
+  "url": "./latest.json.example",
+  "notes": "本地默认清单：与本机版本一致，不触发更新。发版时替换为真实更新包地址与校验值。",
+  "forced": false,
+  "published_at": "2026-12-05T00:00:00+08:00"
+}

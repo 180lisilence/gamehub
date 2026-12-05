@@ -1,7 +1,10 @@
 """
 为内置游戏生成 CRT 终端风封面缩略图（纯 PIL，无外部素材）。
 运行：python tools/make_thumbs.py
+
+遍历 games/ 下所有含 manifest.json 的目录；2048/snake 用定制绘制，其余走通用面板。
 """
+import json
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -92,19 +95,23 @@ def generic_thumb(title: str, glyph: str, accent: tuple[int, int, int]) -> Image
 
 
 def main() -> None:
-    targets: dict[str, tuple[Image.Image, str]] = {
-        "2048": (thumb_2048(), "thumb.png"),
-        "snake": (thumb_snake(), "thumb.png"),
-        "tetris": (generic_thumb("俄罗斯方块", "■", GREEN), "thumb.png"),
-        "breakout": (generic_thumb("打砖块", "—", AMBER), "thumb.png"),
-        "memory": (generic_thumb("记忆翻牌", "□", GREEN_BRIGHT), "thumb.png"),
-        "minesweeper": (generic_thumb("扫雷", "★", AMBER), "thumb.png"),
-        "tictactoe": (generic_thumb("井字棋", "×", GREEN), "thumb.png"),
-        "puzzle15": (generic_thumb("数字华容道", "15", GREEN_BRIGHT), "thumb.png"),
-        "whack": (generic_thumb("打地鼠", "●", AMBER), "thumb.png"),
-    }
-    for game_id, (img, name) in targets.items():
-        out = GAMES / game_id / name
+    bespoke = {"2048": thumb_2048(), "snake": thumb_snake()}
+    accents = [GREEN, AMBER, GREEN_BRIGHT]
+    for folder in sorted(GAMES.iterdir()):
+        if not folder.is_dir() or folder.name.startswith(("_", ".")):
+            continue
+        manifest = folder / "manifest.json"
+        if not manifest.exists():
+            continue
+        meta = json.loads(manifest.read_text(encoding="utf-8"))
+        gid = meta.get("id", folder.name)
+        title = meta.get("title", gid)
+        if gid in bespoke:
+            img = bespoke[gid]
+        else:
+            accent = accents[abs(hash(gid)) % len(accents)]
+            img = generic_thumb(title, "◆", accent)
+        out = folder / "thumb.png"
         img.save(out, "PNG")
         print(f"[ok] {out}")
 

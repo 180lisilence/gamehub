@@ -87,7 +87,7 @@
         {% for g in games %}
         <div class="list-row">
             <span class="row-num">[{{ "%02d"|format(loop.index + (page-1)*12) }}]</span>
-            <a href="/play/{{ g.id }}" class="row-link">{{ g.title }}{% if g.type == "exe" %} <span style="color:#ffb000;">[EXE]</span>{% endif %}</a>
+            <a href="/play/{{ g.id }}" class="row-link">{{ g.title }}{% if g.type == "exe" %} <span style="color:#ffb000;">[EXE]</span>{% endif %}{% if g.placeholder %} <span style="color:#888;">[占位演示]</span>{% endif %}</a>
             <span class="row-plays">▶ {{ g.plays }}</span>
             <span class="row-rating">★ {{ g.rating }}</span>
             <span class="row-age">[{{ g.age_rating }}]</span>

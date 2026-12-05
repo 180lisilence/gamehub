@@ -37,6 +37,49 @@ const SHAPES = {
 const KEYS = Object.keys(SHAPES);
 let board, piece, score, timer, dropMs = 800;
 
+// 本地事件上报（父页面终端街机壳闭环，不经服务器）。
+const Arcade = {
+  id: 'tetris',
+  emit(type, extra) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(Object.assign({ type, gameId: this.id }, extra || {}), '*');
+    }
+  },
+  ready() { this.emit('arcade:ready'); },
+  start() { this.emit('arcade:start'); },
+  score(s) { this.emit('arcade:score', { score: s }); },
+  over(s, won) { this.emit('arcade:gameover', { score: s, won: !!won }); },
+  save(state) { this.emit('arcade:save', { state }); }
+};
+
+function snapshot() {
+  return {
+    board: board.map(r => [...r]),
+    piece: { shape: piece.shape.map(r => [...r]), x: piece.x, y: piece.y, type: piece.type },
+    score,
+  };
+}
+
+function restore(state) {
+  if (!state || !Array.isArray(state.board) || !state.piece) return;
+  board = state.board.map(r => [...r]);
+  piece = { shape: state.piece.shape.map(r => [...r]), x: state.piece.x, y: state.piece.y, type: state.piece.type };
+  score = Number(state.score) || 0;
+  document.getElementById('score').textContent = 'SCORE: ' + score;
+  document.getElementById('msg').textContent = '';
+  clearInterval(timer);
+  timer = setInterval(tick, dropMs);
+  draw();
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return;
+  const d = e.data || {};
+  if (d.gameId !== Arcade.id) return;
+  if (d.type === 'arcade:load') restore(d.state);
+  else if (d.type === 'arcade:save-request') Arcade.save(snapshot());
+});
+
 function emptyBoard() { return Array.from({length: ROWS}, () => Array(COLS).fill(0)); }
 
 function randomPiece() {
@@ -78,7 +121,7 @@ function clearLines() {
       r++;
     }
   }
-  if (cleared) { score += cleared * 100; document.getElementById('score').textContent = 'SCORE: ' + score; }
+  if (cleared) { score += cleared * 100; document.getElementById('score').textContent = 'SCORE: ' + score; Arcade.score(score); }
 }
 
 function tick() {
@@ -112,6 +155,8 @@ function draw() {
 function gameOver() {
   clearInterval(timer);
   document.getElementById('msg').textContent = 'GAME OVER! SCORE: ' + score;
+  Arcade.save(snapshot());
+  Arcade.over(score, false);
 }
 
 function start() {
@@ -122,6 +167,7 @@ function start() {
   document.getElementById('msg').textContent = '';
   clearInterval(timer);
   timer = setInterval(tick, dropMs);
+  Arcade.start();
   draw();
 }
 
@@ -135,6 +181,7 @@ document.addEventListener('keydown', e => {
     if (!collides(piece, dx, dy)) { piece.x += dx; piece.y += dy; draw(); }
   }
 });
+Arcade.ready();
 start();
 </script>
 </body>

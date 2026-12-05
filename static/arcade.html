@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0e0a">
+    <title>TERMINAL ARCADE — 本地优先终端游戏</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./css/theme-crt.css">
+    <link rel="icon" href="./img/icon.png">
+</head>
+<body>
+    <script>
+    // 先按本地偏好应用主题类，避免刷新时闪一下默认样式
+    (function () {
+        var hc = localStorage.getItem("arcade_hc") === "1";
+        var scan = localStorage.getItem("arcade_scan") !== "0";
+        document.documentElement.classList.toggle("hc", hc);
+        document.documentElement.classList.toggle("no-scan", !scan);
+    })();
+    </script>
+
+    <div id="boot-screen">
+        <div class="boot-top"></div>
+        <div class="boot-bottom"></div>
+        <div class="boot-line"></div>
+    </div>
+
+    <a class="skip-link" href="#view-root">跳到主内容</a>
+    <div class="crt-overlay"></div>
+    <div class="screen" id="main-screen">
+        <header class="masthead">
+            <div class="ascii-logo">
+<pre>
+███████╗███████╗██████╗ ███╗   ███╗
+██╔════╝██╔════╝██╔══██╗████╗ ████║
+█████╗  █████╗  ██████╔╝██╔████╔██║
+██╔══╝  ██╔══╝  ██╔══██╗██║╚██╔╝██║
+██║     ███████╗██║  ██║██║ ╚═╝ ██║
+╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝
+</pre>
+            </div>
+            <p class="prompt-line">
+                <span class="user">root@terminal</span>:<span class="path">~/arcade</span>$
+                <a href="#/" class="cmd">cd /</a>
+                <span class="cursor">_</span>
+            </p>
+            <div class="theme-controls" role="group" aria-label="显示偏好">
+                <button type="button" id="toggle-hc" class="theme-btn" aria-pressed="false">[HC] 高对比</button>
+                <button type="button" id="toggle-scan" class="theme-btn" aria-pressed="true">[SCAN] 扫描线</button>
+            </div>
+        </header>
+
+        <main id="view-root" aria-label="游戏平台主内容"></main>
+
+        <footer class="foot">
+            <p>-- TERMINAL ARCADE · 本地优先 · 数据仅存本机 ·
+                <a href="https://github.com/180lisilence/gamehub/issues" class="cmd">反馈 / 报 Issue</a> · EOF --</p>
+        </footer>
+    </div>
+
+    <script>
+    // 盒子打开动画（仅首次启动播放）
+    (function () {
+        const boot = document.getElementById("boot-screen");
+        const main = document.getElementById("main-screen");
+        if (sessionStorage.getItem("bootPlayed")) {
+            boot.remove();
+            main.style.opacity = "1";
+            return;
+        }
+        sessionStorage.setItem("bootPlayed", "1");
+        const top = boot.querySelector(".boot-top");
+        const bottom = boot.querySelector(".boot-bottom");
+        const line = boot.querySelector(".boot-line");
+        main.style.opacity = "0";
+        setTimeout(() => line.classList.add("on"), 300);
+        setTimeout(() => { top.classList.add("open"); bottom.classList.add("open"); }, 900);
+        setTimeout(() => { main.style.transition = "opacity 0.4s"; main.style.opacity = "1"; }, 1500);
+        setTimeout(() => {
+            boot.style.transition = "opacity 0.3s";
+            boot.style.opacity = "0";
+            setTimeout(() => boot.remove(), 300);
+        }, 2000);
+    })();
+
+    // 显示偏好开关：高对比 / 扫描线，localStorage 持久化
+    (function () {
+        const hcBtn = document.getElementById("toggle-hc");
+        const scanBtn = document.getElementById("toggle-scan");
+        function sync() {
+            const hcOn = document.documentElement.classList.contains("hc");
+            const scanOn = !document.documentElement.classList.contains("no-scan");
+            hcBtn.setAttribute("aria-pressed", String(hcOn));
+            scanBtn.setAttribute("aria-pressed", String(scanOn));
+        }
+        hcBtn.addEventListener("click", () => {
+            const on = document.documentElement.classList.toggle("hc");
+            localStorage.setItem("arcade_hc", on ? "1" : "0");
+            sync();
+        });
+        scanBtn.addEventListener("click", () => {
+            const off = document.documentElement.classList.toggle("no-scan");
+            localStorage.setItem("arcade_scan", off ? "0" : "1");
+            sync();
+        });
+        sync();
+    })();
+    </script>
+
+    <script type="module" src="./js/arcade-app.js"></script>
+</body>
+</html>

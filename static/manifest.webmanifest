@@ -1,0 +1,20 @@
+{
+  "name": "TERMINAL ARCADE — 终端街机",
+  "short_name": "Terminal Arcade",
+  "description": "本地优先的终端风格小游戏合集，数据仅存本机，离线可玩。",
+  "start_url": "./arcade.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#0a0e0a",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./img/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

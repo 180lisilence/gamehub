@@ -11,8 +11,11 @@ FastAPI 入口：启动即扫描 games/，渲染首页。
 from __future__ import annotations
 
 import os
+import sqlite3
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import quote
 
 import jinja2
 from fastapi import FastAPI, HTTPException, Request
@@ -38,8 +41,18 @@ GAMES_DIR = EXE_DIR / "games"
 
 # 运行环境：ARCADE_DESKTOP=1 表示本地桌面模式，可拉起 EXE；默认 Web 模式禁用 EXE。
 DESKTOP_MODE = os.getenv("ARCADE_DESKTOP", "0") == "1"
+# 可选管理令牌：设置后 /reload 等管理接口需携带 X-Admin-Token 或 ?token=；未设置则不启用鉴权。
+ADMIN_TOKEN = os.getenv("ARCADE_ADMIN_TOKEN", "")
 
-app = FastAPI(title="TERMINAL ARCADE")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    registry.reload()
+    yield
+    registry.close()
+
+
+app = FastAPI(title="TERMINAL ARCADE", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -75,31 +88,32 @@ templates = Jinja2Templates(env=_jinja_env)
 
 # 启动时扫描游戏库
 registry = GameRegistry(str(GAMES_DIR))
-registry.reload()
-
-
-@app.on_event("startup")
-def startup():
-    registry.reload()
-    print(f"[startup] 已加载 {len(registry.all)} 款游戏")
-    for g in registry.all:
-        print(f"  - [{g.id}] {g.title}  (分类: {', '.join(g.categories) or '无'})")
 
 
 def _query_params(
     category: str | None, tag: str | None, q: str | None, sort: str | None
 ) -> str:
-    """把当前筛选上下文拼成查询串，供分页/标签链接复用。"""
+    """把当前筛选上下文拼成查询串，供分页/标签链接复用（参数做百分号编码）。"""
     parts = []
     if category:
-        parts.append(f"category={category}")
+        parts.append(f"category={quote(category)}")
     if tag:
-        parts.append(f"tag={tag}")
+        parts.append(f"tag={quote(tag)}")
     if q:
-        parts.append(f"q={q}")
+        parts.append(f"q={quote(q)}")
     if sort:
-        parts.append(f"sort={sort}")
+        parts.append(f"sort={quote(sort)}")
     return ("&" + "&".join(parts)) if parts else ""
+
+
+def _is_admin(request: Request) -> bool:
+    """未配置管理令牌时视为放行；配置后校验请求头或查询串令牌。"""
+    if not ADMIN_TOKEN:
+        return True
+    return (
+        request.headers.get("x-admin-token", "") == ADMIN_TOKEN
+        or request.query_params.get("token", "") == ADMIN_TOKEN
+    )
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -151,7 +165,7 @@ def healthz():
     db_ok = True
     try:
         registry._stats.get("__health__")
-    except OSError:
+    except sqlite3.Error:
         db_ok = False
     return {"status": "ok" if db_ok else "degraded", "games": len(registry.all), "db": db_ok}
 
@@ -169,7 +183,12 @@ def play(request: Request, game_id: str):
     game = registry.get_by_id(game_id)
     if not game:
         raise HTTPException(status_code=404, detail="游戏不存在")
-    client_key = request.client.host if request.client else None
+    # 反代部署时优先取 X-Forwarded-For 首个地址，避免所有访问被记成同一个代理 IP。
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        client_key = forwarded.split(",")[0].strip()
+    else:
+        client_key = request.client.host if request.client else None
     registry.record_play(game_id, client_key)
     return templates.TemplateResponse(
         request,
@@ -184,8 +203,10 @@ def play(request: Request, game_id: str):
 
 
 @app.get("/reload")
-def reload_games():
-    """热重载：加完游戏访问这个地址即可，不用重启。"""
+def reload_games(request: Request):
+    """热重载：加完游戏访问这个地址即可，不用重启。配置 ARCADE_ADMIN_TOKEN 后需鉴权。"""
+    if not _is_admin(request):
+        raise HTTPException(status_code=401, detail="未授权：管理令牌无效")
     registry.reload()
     return {"status": "ok", "loaded": len(registry.all)}
 
@@ -201,6 +222,8 @@ def launch(game_id: str):
         raise HTTPException(status_code=400, detail="当前为 Web 环境，不支持拉起本地 EXE 程序")
     if game.type != "exe":
         raise HTTPException(status_code=400, detail="该游戏不是 exe 类型")
+    if game.placeholder:
+        raise HTTPException(status_code=400, detail="占位演示：未附带可执行文件，不可启动")
 
     # 解析 exe 路径：只允许游戏文件夹内的相对路径，拒绝目录穿越/越界绝对路径
     base_dir = (GAMES_DIR / game.folder).resolve()
@@ -224,4 +247,7 @@ def launch(game_id: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+
+    host = os.getenv("ARCADE_HOST", "127.0.0.1")
+    port = int(os.getenv("ARCADE_PORT", "8000"))
+    uvicorn.run(app, host=host, port=port)

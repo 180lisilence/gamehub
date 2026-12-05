@@ -29,15 +29,15 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-# ---- 路径 ----
+# ---- 路径（归档模块位于 legacy/，工程根为上级目录）----
 if getattr(sys, "frozen", False):
     BASE_DIR = Path(sys._MEIPASS)
     EXE_DIR = Path(sys.executable).parent
 else:
-    BASE_DIR = Path(__file__).parent
-    EXE_DIR = Path(__file__).parent
+    BASE_DIR = Path(__file__).resolve().parent
+    EXE_DIR = BASE_DIR.parent
 
-sys.path.insert(0, str(BASE_DIR))
+sys.path.insert(0, str(EXE_DIR))
 from core.scanner import scan_games
 
 GAMES_DIR = EXE_DIR / "games"

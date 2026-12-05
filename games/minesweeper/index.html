@@ -29,6 +29,62 @@ const N = 9, MINES = 10;
 const grid = document.getElementById('grid');
 let board, opened, over, started;
 
+// 本地事件上报（父页面终端街机壳闭环，不经服务器）。
+const Arcade = {
+  id: 'minesweeper',
+  emit(type, extra) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(Object.assign({ type, gameId: this.id }, extra || {}), '*');
+    }
+  },
+  ready() { this.emit('arcade:ready'); },
+  start() { this.emit('arcade:start'); },
+  score(s) { this.emit('arcade:score', { score: s }); },
+  over(s, won) { this.emit('arcade:gameover', { score: s, won: !!won }); },
+  save(state) { this.emit('arcade:save', { state }); }
+};
+
+function buildCell(r, c) {
+  const el = document.createElement('div');
+  el.className = 'cell';
+  el.dataset.r = r; el.dataset.c = c;
+  el.onclick = () => reveal(r, c, el);
+  grid.appendChild(el);
+  board[r][c].el = el;
+}
+
+function snapshot() {
+  return {
+    cells: board.map(r => r.map(c => ({ mine: c.mine, count: c.count, open: c.open }))),
+    opened, over, started,
+  };
+}
+
+function restore(state) {
+  if (!state || !Array.isArray(state.cells) || state.cells.length !== N) return;
+  grid.innerHTML = '';
+  board = state.cells.map(r => r.map(c => ({ mine: !!c.mine, count: c.count || 0, open: !!c.open, el: null })));
+  opened = Number(state.opened) || 0;
+  over = !!state.over;
+  started = !!state.started;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    buildCell(r, c);
+    const cell = board[r][c];
+    if (cell.open) {
+      cell.el.classList.add('open');
+      cell.el.textContent = cell.count > 0 ? cell.count : '';
+    }
+  }
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return;
+  const d = e.data || {};
+  if (d.gameId !== Arcade.id) return;
+  if (d.type === 'arcade:load') restore(d.state);
+  else if (d.type === 'arcade:save-request') Arcade.save(snapshot());
+});
+
 function neighbors(r, c) {
   const out = [];
   for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
@@ -58,14 +114,8 @@ function start() {
   board = Array.from({length:N}, () => Array.from({length:N}, () => ({ mine:false, count:0, open:false })));
   opened = 0; over = false; started = false;
   document.getElementById('msg').textContent = '';
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-    const el = document.createElement('div');
-    el.className = 'cell';
-    el.dataset.r = r; el.dataset.c = c;
-    el.onclick = () => reveal(r, c, el);
-    grid.appendChild(el);
-    board[r][c].el = el;
-  }
+  Arcade.start();
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) buildCell(r, c);
 }
 
 function reveal(r, c, el) {
@@ -76,10 +126,13 @@ function reveal(r, c, el) {
     over = true;
     el.classList.add('mine'); el.textContent = '✸';
     document.getElementById('msg').textContent = 'GAME OVER! 点到雷了';
+    Arcade.save(snapshot());
+    Arcade.over(opened, false);
     return;
   }
   flood(r, c);
-  if (opened === N*N - MINES) { over = true; document.getElementById('msg').textContent = 'YOU WIN! 全部排完'; }
+  Arcade.score(opened);
+  if (opened === N*N - MINES) { over = true; Arcade.save(snapshot()); document.getElementById('msg').textContent = 'YOU WIN! 全部排完'; Arcade.over(opened, true); }
 }
 
 function flood(r, c) {
@@ -90,6 +143,7 @@ function flood(r, c) {
   if (cell.count > 0) { cell.el.textContent = cell.count; return; }
   neighbors(r,c).forEach(([nr,nc]) => flood(nr,nc));
 }
+Arcade.ready();
 start();
 </script>
 </body>

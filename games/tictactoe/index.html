@@ -24,17 +24,60 @@ const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const grid = document.getElementById('grid');
 let board, over;
 
+// 本地事件上报（父页面终端街机壳闭环，不经服务器）。
+const Arcade = {
+  id: 'tictactoe',
+  emit(type, extra) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(Object.assign({ type, gameId: this.id }, extra || {}), '*');
+    }
+  },
+  ready() { this.emit('arcade:ready'); },
+  start() { this.emit('arcade:start'); },
+  score(s) { this.emit('arcade:score', { score: s }); },
+  over(s, won) { this.emit('arcade:gameover', { score: s, won: !!won }); },
+  save(state) { this.emit('arcade:save', { state }); }
+};
+
+function buildCell(i) {
+  const el = document.createElement('div');
+  el.className = 'cell';
+  el.dataset.i = i;
+  el.onclick = () => playerMove(i, el);
+  grid.appendChild(el);
+  return el;
+}
+
+function snapshot() {
+  return { board: [...board], over };
+}
+
+function restore(state) {
+  if (!state || !Array.isArray(state.board) || state.board.length !== 9) return;
+  grid.innerHTML = '';
+  board = [...state.board];
+  over = !!state.over;
+  for (let i = 0; i < 9; i++) {
+    const el = buildCell(i);
+    const v = board[i];
+    if (v) { el.textContent = v; el.classList.add(v.toLowerCase()); }
+  }
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return;
+  const d = e.data || {};
+  if (d.gameId !== Arcade.id) return;
+  if (d.type === 'arcade:load') restore(d.state);
+  else if (d.type === 'arcade:save-request') Arcade.save(snapshot());
+});
+
 function start() {
   grid.innerHTML = '';
   board = Array(9).fill(''); over = false;
   document.getElementById('msg').textContent = '你执 X，先手';
-  for (let i = 0; i < 9; i++) {
-    const el = document.createElement('div');
-    el.className = 'cell';
-    el.dataset.i = i;
-    el.onclick = () => playerMove(i, el);
-    grid.appendChild(el);
-  }
+  Arcade.start();
+  for (let i = 0; i < 9; i++) buildCell(i);
 }
 
 function winner(b) {
@@ -72,10 +115,14 @@ function aiMove() {
 
 function end(w) {
   over = true;
+  Arcade.save(snapshot());
+  const moves = board.filter(Boolean).length;
   if (w === 'X') document.getElementById('msg').textContent = '你赢了！';
   else if (w === 'O') document.getElementById('msg').textContent = '电脑赢了！';
   else document.getElementById('msg').textContent = '平局。';
+  Arcade.over(moves, w === 'X');
 }
+Arcade.ready();
 start();
 </script>
 </body>

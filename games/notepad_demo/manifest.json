@@ -1,6 +1,6 @@
 {
   "id": "notepad_demo",
-  "title": "记事本（EXE 启动测试）",
+  "title": "记事本（EXE 启动测试·占位）",
   "version": "1.0.0",
   "type": "exe",
   "exe": "notepad.exe",
@@ -8,6 +8,7 @@
   "tags": ["demo", "exe"],
   "rating": 5.0,
   "age_rating": "全年龄",
-  "description": "验证 EXE 类型启动链路的桌面演示；exe 需放在本目录旁，Web 环境不可用。",
-  "featured": false
+  "description": "EXE 类型启动链路的桌面演示占位：目录内未附带可执行文件，仅作展示，不可启动；接入真实 exe 后移除 placeholder 标记。",
+  "featured": false,
+  "placeholder": true
 }

@@ -246,7 +246,6 @@ pip install -r requirements.txt
 
 # 2. 启动服务（开发模式）
 python app.py
-#   或：python main.py   （带开机动画的窗口形态）
 
 # 3. 浏览器打开
 #   http://127.0.0.1:8000
@@ -259,10 +258,8 @@ python app.py
     <h2>项目结构</h2>
     <pre class="tree">gamehub/
 ├── app.py                 # FastAPI 入口：启动即扫描 games/，渲染首页
-├── main.py                # 带开机动画的窗口形态入口
 ├── desktop.py             # 桌面启动器（.bat 调用）
-├── native_app.py          # 原生窗口外壳
-├── game_window.py         # 游戏窗口
+├── legacy/                # 归档/实验：原生窗口与开机动画原型，不随主线演进
 ├── core/
 │   ├── scanner.py         # 扫描 games/，解析 manifest.json
 │   └── registry.py        # 游戏注册表（内存索引 + SQLite 持久化）

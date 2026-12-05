@@ -1,63 +1,73 @@
 """
-desktop.py — TERMINAL ARCADE 桌面版启动器
-双击运行，直接弹出游戏平台窗口，不打开浏览器。
+desktop.py — TERMINAL ARCADE 桌面版启动器（本地优先，不起后台服务）。
+
+直接加载打包进本地的静态产物 `static/arcade.html`，不再启动 uvicorn 线程、
+不监听本地端口。HTML5 游戏在壳内 webview 直接运行；EXE 类型游戏由本机壳拉起，
+路径只允许落在游戏目录内，拒绝绝对路径与目录穿越。
 """
 from __future__ import annotations
 
-import socket
-import threading
-import time
+import subprocess
+import sys
+from pathlib import Path
 
 import webview
 
-HOST = "127.0.0.1"
-PORT = 8000
+# 打包后：静态资源在 _MEIPASS 临时目录；开发时相对脚本目录。
+if getattr(sys, "frozen", False):
+    BUNDLE_DIR = Path(sys._MEIPASS)  # type: ignore[attr-defined]
+    EXE_DIR = Path(sys.executable).parent
+else:
+    BUNDLE_DIR = Path(__file__).resolve().parent
+    EXE_DIR = BUNDLE_DIR
+
+ENTRY_HTML = BUNDLE_DIR / "static" / "arcade.html"
+GAMES_DIR = BUNDLE_DIR / "games"
 
 
-def run_server():
-    """后台线程：启动 FastAPI + uvicorn。"""
-    import uvicorn
+def _resolve_exe(game_folder: str, exe_rel: str) -> Path | None:
+    """解析游戏 EXE 路径：仅允许游戏目录内的相对路径，拒绝穿越/越界绝对路径。"""
+    if not exe_rel:
+        return None
+    raw = Path(exe_rel)
+    if raw.is_absolute():
+        return None
+    base = (GAMES_DIR / game_folder).resolve()
+    candidate = (base / raw).resolve()
+    if not candidate.is_relative_to(base):
+        return None
+    return candidate if candidate.exists() else None
 
-    from app import app
-    uvicorn.run(app, host=HOST, port=PORT, log_level="warning")
 
+class DesktopApi:
+    """暴露给 webview 前端的本机能力（仅 EXE 类型游戏使用）。"""
 
-def wait_for_server(timeout: float = 20.0):
-    """等服务器端口可连（onefile 解压慢，给足时间）。"""
-    t0 = time.time()
-    while time.time() - t0 < timeout:
+    def launch_exe(self, game_folder: str, exe_rel: str) -> dict:
+        exe_path = _resolve_exe(game_folder, exe_rel)
+        if exe_path is None:
+            return {"status": "error", "detail": "EXE 路径非法或不存在"}
         try:
-            with socket.create_connection((HOST, PORT), timeout=0.5):
-                return True
-        except OSError:
-            time.sleep(0.2)
-    return False
+            subprocess.Popen([str(exe_path)], cwd=str(exe_path.parent))
+            return {"status": "ok", "launched": exe_path.name}
+        except OSError as e:
+            return {"status": "error", "detail": f"启动失败: {e}"}
 
 
-def main():
-    # 1. 后台起服务器
-    t = threading.Thread(target=run_server, daemon=True)
-    t.start()
+def main() -> None:
+    if not ENTRY_HTML.exists():
+        raise SystemExit(f"找不到本地静态入口: {ENTRY_HTML}")
 
-    # 2. 先开一个黑色窗口（不指向 URL，避免连接拒绝报错页）
-    window = webview.create_window(
+    api = DesktopApi()
+    webview.create_window(
         "TERMINAL ARCADE — 终端街机",
+        url=ENTRY_HTML.as_uri(),
         width=1100,
         height=800,
         resizable=True,
         background_color="#000000",
+        js_api=api,
     )
-
-    # 3. 等服务器就绪后再加载页面
-    def _load_when_ready():
-        if wait_for_server():
-            window.load_url(f"http://{HOST}:{PORT}")
-        else:
-            window.load_html("<body style='background:#000;color:#33ff33;font-family:monospace;padding:40px'><h2>服务器启动超时</h2><p>请关闭后重试。</p></body>")
-
-    threading.Thread(target=_load_when_ready, daemon=True).start()
-
-    # 4. 显示黑色窗口，等服务器加载完自动跳转到主页面
+    # 本机能力经 JS 桥暴露为 window.pywebview.api；前端按需调用。
     webview.start()
 
 

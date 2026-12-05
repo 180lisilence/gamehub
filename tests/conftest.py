@@ -16,7 +16,7 @@ def _write_manifest(folder: Path, manifest: dict) -> None:
 
 
 @pytest.fixture()
-def game_factory(tmp_path: Path):
+def game_factory(tmp_path: Path, request: pytest.FixtureRequest):
     """返回一个工厂：注册给定 manifest 列表，返回 (games_dir, registry)。"""
 
     def _factory(manifests: list[dict]) -> tuple[Path, GameRegistry]:
@@ -30,6 +30,7 @@ def game_factory(tmp_path: Path):
                 (folder / m["entry"]).write_text("<html></html>", encoding="utf-8")
         registry = GameRegistry(str(games_dir), db_path=tmp_path / "data" / "stats.db")
         registry.reload()
+        request.addfinalizer(registry.close)
         return games_dir, registry
 
     return _factory

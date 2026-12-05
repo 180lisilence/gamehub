@@ -1,9 +1,11 @@
 # -*- mode: python ; coding: utf-8 -*-
+# 【归档/实验】开机动画原型打包配置，仅保留参考；主线桌面分发用根目录 TERMINAL_ARCADE.spec。
+# 本 spec 位于 legacy/，入口与 splash.mp4 均在同目录。
 
 
 a = Analysis(
     ['main.py'],
-    pathex=[],
+    pathex=['.'],
     binaries=[],
     datas=[('splash.mp4', '.')],
     hiddenimports=[],

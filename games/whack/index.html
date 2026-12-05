@@ -36,6 +36,48 @@ let popTimer = null;
 let clockTimer = null;
 let running = false;
 
+// 本地事件上报（父页面终端街机壳闭环，不经服务器）。
+const Arcade = {
+  id: 'whack',
+  emit(type, extra) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(Object.assign({ type, gameId: this.id }, extra || {}), '*');
+    }
+  },
+  ready() { this.emit('arcade:ready'); },
+  start() { this.emit('arcade:start'); },
+  score(s) { this.emit('arcade:score', { score: s }); },
+  over(s, won) { this.emit('arcade:gameover', { score: s, won: !!won }); },
+  save(state) { this.emit('arcade:save', { state }); }
+};
+
+function snapshot() {
+  return { score, timeLeft, running };
+}
+
+function restore(state) {
+  if (!state) return;
+  build();
+  score = Number(state.score) || 0;
+  timeLeft = Number(state.timeLeft) || 0;
+  scoreEl.textContent = score;
+  timeEl.textContent = timeLeft;
+  running = !!state.running;
+  clearInterval(popTimer); clearInterval(clockTimer);
+  if (running) {
+    popTimer = setInterval(popMole, 700);
+    clockTimer = setInterval(tickClock, 1000);
+  }
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return;
+  const d = e.data || {};
+  if (d.gameId !== Arcade.id) return;
+  if (d.type === 'arcade:load') restore(d.state);
+  else if (d.type === 'arcade:save-request') Arcade.save(snapshot());
+});
+
 function build() {
   board.innerHTML = '';
   holes = [];
@@ -72,6 +114,7 @@ function whack(i) {
   if (i === moleCell) {
     score += 1;
     scoreEl.textContent = score;
+    Arcade.score(score);
     holes[i].classList.add('hit');
     clearMole();
   }
@@ -85,6 +128,7 @@ function start() {
   timeEl.textContent = timeLeft;
   msgEl.textContent = '打中钻出的地鼠！';
   running = true;
+  Arcade.start();
   clearInterval(popTimer);
   clearInterval(clockTimer);
   popTimer = setInterval(popMole, 700);
@@ -102,9 +146,12 @@ function end() {
   clearInterval(popTimer);
   clearInterval(clockTimer);
   clearMole();
+  Arcade.save(snapshot());
   msgEl.textContent = `时间到！最终得分：${score}`;
+  Arcade.over(score, score > 0);
 }
 
+Arcade.ready();
 build();
 </script>
 </body>

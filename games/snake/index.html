@@ -26,6 +26,51 @@ const S = 20; // 每格像素
 const N = 20; // 20x20 格
 let snake, dir, food, score, timer;
 
+// 本地事件上报（父页面终端街机壳闭环，不经服务器）。
+const Arcade = {
+  id: 'snake',
+  emit(type, extra) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(Object.assign({ type, gameId: this.id }, extra || {}), '*');
+    }
+  },
+  ready() { this.emit('arcade:ready'); },
+  start() { this.emit('arcade:start'); },
+  score(s) { this.emit('arcade:score', { score: s }); },
+  over(s, won) { this.emit('arcade:gameover', { score: s, won: !!won }); },
+  save(state) { this.emit('arcade:save', { state }); }
+};
+
+function snapshot() {
+  return {
+    snake: snake.map(s => ({ x: s.x, y: s.y })),
+    dir: { x: dir.x, y: dir.y },
+    food: { x: food.x, y: food.y },
+    score,
+  };
+}
+
+function restore(state) {
+  if (!state || !Array.isArray(state.snake) || !state.snake.length) return;
+  snake = state.snake.map(s => ({ x: s.x, y: s.y }));
+  dir = { x: state.dir.x, y: state.dir.y };
+  food = { x: state.food.x, y: state.food.y };
+  score = Number(state.score) || 0;
+  document.getElementById('score').textContent = 'SCORE: ' + score;
+  document.getElementById('msg').textContent = '';
+  clearInterval(timer);
+  timer = setInterval(tick, 120);
+  draw();
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent) return;
+  const d = e.data || {};
+  if (d.gameId !== Arcade.id) return;
+  if (d.type === 'arcade:load') restore(d.state);
+  else if (d.type === 'arcade:save-request') Arcade.save(snapshot());
+});
+
 function start() {
   snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
   dir = {x:1,y:0};
@@ -34,6 +79,7 @@ function start() {
   document.getElementById('msg').textContent = '';
   clearInterval(timer);
   timer = setInterval(tick, 120);
+  Arcade.start();
   draw();
 }
 function placeFood() {
@@ -52,6 +98,7 @@ function tick() {
   if (head.x===food.x && head.y===food.y) {
     score += 10;
     document.getElementById('score').textContent = 'SCORE: ' + score;
+    Arcade.score(score);
     placeFood();
   } else {
     snake.pop();
@@ -73,6 +120,8 @@ function draw() {
 function gameOver() {
   clearInterval(timer);
   document.getElementById('msg').textContent = 'GAME OVER! SCORE: ' + score;
+  Arcade.save(snapshot());
+  Arcade.over(score, false);
 }
 document.addEventListener('keydown', e => {
   const map = {ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0}};
@@ -83,6 +132,7 @@ document.addEventListener('keydown', e => {
   if (d.x === -dir.x && d.y === -dir.y) return;
   dir = d;
 });
+Arcade.ready();
 start();
 </script>
 </body>

@@ -9,8 +9,11 @@ venv/
 build/
 dist/
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
 *.sqlite
 docs/
 tests/
 tools/
+legacy/
