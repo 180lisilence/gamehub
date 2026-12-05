@@ -76,7 +76,7 @@ let sessionCompleted = false;
 let pendingUpdate = null;
 
 /** 暂存更新包走 IndexedDB，刷新/重启后仍保留；整包解压替换由桌面安装器承接。 */
-const UPDATE_STORE = {
+const STAGED_DB = {
   db: null,
   open() {
     return new Promise((resolve, reject) => {
@@ -87,7 +87,7 @@ const UPDATE_STORE = {
           req.result.createObjectStore(UPDATE_STORE);
         }
       };
-      req.onsuccess = () => { UPDATE_STORE.db = req.result; resolve(req.result); };
+      req.onsuccess = () => { STAGED_DB.db = req.result; resolve(req.result); };
       req.onerror = () => reject(req.error);
     });
   },
@@ -432,7 +432,7 @@ async function applyUpdate() {
     }
     // 校验通过后持久化暂存到 IndexedDB，刷新/重启不丢；整包解压替换由桌面安装器承接，
     // 旧版壳缓存由 Service Worker 保留用于回滚。浏览器沙箱不就地替换自身资源。
-    await UPDATE_STORE.put({ manifest: pendingUpdate, blob: buf, at: Date.now() });
+    await STAGED_DB.put({ manifest: pendingUpdate, blob: buf, at: Date.now() });
     statusEl.textContent = `更新 v${esc(pendingUpdate.version)} 已校验暂存，等待安装器落地；旧版本保留可回滚`;
   } catch (err) {
     statusEl.textContent = "下载失败：" + esc(err.message);
@@ -479,7 +479,7 @@ function finalizeSession() {
   if (!currentGameId) return;
   const frame = document.getElementById("game-frame");
   if (frame && frame.contentWindow) {
-    frame.contentWindow.postMessage({ type: "arcade:save-request", gameId: currentGameId }, "*");
+    frame.contentWindow.postMessage({ type: "arcade:save-request", gameId: currentGameId }, window.location.origin);
   }
   if (!sessionCompleted) {
     store.recordSession(currentGameId, {
@@ -600,7 +600,7 @@ function renderDetail(id) {
   if (frame) {
     const sendLoad = () => {
       if (save) {
-        frame.contentWindow.postMessage({ type: "arcade:load", gameId: id, state: save.state }, "*");
+        frame.contentWindow.postMessage({ type: "arcade:load", gameId: id, state: save.state }, window.location.origin);
       }
     };
     if (frame.contentDocument && frame.contentDocument.readyState === "complete") sendLoad();
@@ -623,6 +623,8 @@ function renderDetail(id) {
 /* ------------------------------ 事件桥接 ------------------------------ */
 
 window.addEventListener("message", (event) => {
+  // 仅接受同源游戏 iframe 的消息，拒绝任意嵌入方 / 第三方页面伪造的 postMessage。
+  if (event.origin !== window.location.origin) return;
   if (!currentGameId) return;
   const msg = parseGameMessage(event.data, currentGameId);
   if (!msg) return;
@@ -638,7 +640,7 @@ window.addEventListener("message", (event) => {
     sessionCompleted = true;
   } else if (msg.type === "arcade:save") {
     store.setSave(currentGameId, msg.state);
-    event.source?.postMessage({ type: "arcade:save-ok", gameId: currentGameId }, "*");
+    event.source?.postMessage({ type: "arcade:save-ok", gameId: currentGameId }, window.location.origin);
   }
 });
 
@@ -687,7 +689,7 @@ async function refreshStagedUpdateStatus() {
   const statusEl = document.getElementById("update-status");
   if (!statusEl) return;
   try {
-    const staged = await UPDATE_STORE.get();
+    const staged = await STAGED_DB.get();
     if (staged && staged.manifest) {
       statusEl.textContent = `已有待安装更新 v${esc(staged.manifest.version)}（已校验暂存）`;
     }

@@ -7,11 +7,15 @@ desktop.py — TERMINAL ARCADE 桌面版启动器（本地优先，不起后台�
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import webview
+
+# 游戏目录名白名单：仅字母/数字/下划线/短横线，拒绝目录段穿越与隐藏/特殊目录。
+_FOLDER_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 # 打包后：静态资源在 _MEIPASS 临时目录；开发时相对脚本目录。
 if getattr(sys, "frozen", False):
@@ -33,8 +37,8 @@ WINDOW_BG = "#000000"
 
 
 def _resolve_exe(game_folder: str, exe_rel: str) -> Path | None:
-    """解析游戏 EXE 路径：仅允许游戏目录内的相对路径，拒绝穿越/越界绝对路径。"""
-    if not exe_rel:
+    """解析游戏 EXE 路径：目录名先过白名单，再仅允许游戏目录内的相对路径，拒绝穿越/越界绝对路径。"""
+    if not exe_rel or not game_folder or not _FOLDER_RE.match(game_folder):
         return None
     raw = Path(exe_rel)
     if raw.is_absolute():

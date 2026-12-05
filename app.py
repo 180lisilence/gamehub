@@ -15,7 +15,7 @@ import sqlite3
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import jinja2
 from fastapi import FastAPI, HTTPException, Request
@@ -69,11 +69,18 @@ async def security_headers(request: Request, call_next):
         "script-src 'self' 'unsafe-inline'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; "
+        "font-src 'self'; "
+        "connect-src 'self'; "
         "frame-src 'self'; "
         "base-uri 'self'; "
         "frame-ancestors 'self'"
     )
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=(), gyroscope=(), interest-cohort=()"
+    )
     return response
 
 
@@ -119,6 +126,37 @@ def _is_admin(request: Request) -> bool:
         request.headers.get("x-admin-token", "") == ADMIN_TOKEN
         or request.query_params.get("token", "") == ADMIN_TOKEN
     )
+
+
+def _origin_of(addr: str) -> str | None:
+    """从绝对 URL 提取 scheme://host:port；非法或缺项返回 None。"""
+    try:
+        parsed = urlparse(addr)
+        if not parsed.scheme or not parsed.netloc:
+            return None
+        return f"{parsed.scheme}://{parsed.netloc}"
+    except ValueError:
+        return None
+
+
+def _same_origin(request: Request) -> bool:
+    """同源校验：有 Origin/Referer 时比对来源站点；无来源头（本机 curl/直连）放行。"""
+    target = f"{request.url.scheme}://{request.url.netloc}"
+    origin = request.headers.get("origin")
+    if origin:
+        return _origin_of(origin) == target
+    referer = request.headers.get("referer")
+    if referer:
+        return _origin_of(referer) == target
+    return True
+
+
+def _authorize_admin(request: Request) -> None:
+    """管理类接口鉴权 + 跨站校验：令牌不符 401，跨站来源 403。"""
+    if not _is_admin(request):
+        raise HTTPException(status_code=401, detail="未授权：管理令牌无效")
+    if not _same_origin(request):
+        raise HTTPException(status_code=403, detail="跨站请求已拒绝")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -205,15 +243,15 @@ def play(request: Request, game_id: str):
 @app.get("/reload")
 def reload_games(request: Request):
     """热重载：加完游戏访问这个地址即可，不用重启。配置 ARCADE_ADMIN_TOKEN 后需鉴权。"""
-    if not _is_admin(request):
-        raise HTTPException(status_code=401, detail="未授权：管理令牌无效")
+    _authorize_admin(request)
     registry.reload()
     return {"status": "ok", "loaded": len(registry.all)}
 
 
 @app.get("/launch/{game_id}")
-def launch(game_id: str):
+def launch(request: Request, game_id: str):
     """启动本地 exe 游戏。仅桌面模式 + type=exe 可用；Web 环境拒绝拉起。"""
+    _authorize_admin(request)
     import subprocess
     game = registry.get_by_id(game_id)
     if not game:
@@ -241,8 +279,9 @@ def launch(game_id: str):
         # 用游戏所在目录当工作目录，保证它能找到同目录的 DLL/资源
         subprocess.Popen([str(exe_path)], cwd=work_dir)
         return {"status": "ok", "launched": exe_path.name}
-    except OSError as e:
-        raise HTTPException(status_code=500, detail=f"启动失败: {e}")
+    except OSError:
+        # 不把底层 OSError 文本（可能含本机路径）回显给请求方
+        raise HTTPException(status_code=500, detail="启动失败：本机程序无法运行")
 
 
 if __name__ == "__main__":

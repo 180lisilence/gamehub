@@ -8,6 +8,11 @@ __pycache__/
 venv/
 build/
 dist/
+dist-ci/
+backups/
+.coverage
+data/
+*.env
 *.db
 *.db-wal
 *.db-shm

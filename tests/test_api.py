@@ -54,6 +54,40 @@ def test_security_headers_present():
         res = client.get("/")
         assert "Content-Security-Policy" in res.headers
         assert res.headers["X-Content-Type-Options"] == "nosniff"
+        assert res.headers["X-Frame-Options"] == "DENY"
+        assert res.headers["Referrer-Policy"] == "no-referrer"
+        assert "Permissions-Policy" in res.headers
+
+
+def test_admin_rejects_cross_origin_reload():
+    with TestClient(app) as client:
+        res = client.get("/reload", headers={"Origin": "https://evil.example"})
+        assert res.status_code == 403
+
+
+def test_admin_rejects_cross_origin_launch(desktop_env, monkeypatch):
+    monkeypatch.setattr(registry, "get_by_id", lambda gid: desktop_env("app.exe"))
+    with TestClient(app) as client:
+        res = client.get("/launch/fxexe", headers={"Origin": "https://evil.example"})
+        assert res.status_code == 403
+
+
+def test_launch_requires_token_when_configured(desktop_env, monkeypatch):
+    monkeypatch.setattr(app_module, "ADMIN_TOKEN", "secret")
+    monkeypatch.setattr(registry, "get_by_id", lambda gid: desktop_env("app.exe"))
+    launched: list[list[str]] = []
+
+    def fake_popen(argv, cwd=None):
+        launched.append(argv)
+        return object()
+
+    monkeypatch.setattr(subprocess, "Popen", fake_popen)
+    with TestClient(app) as client:
+        assert client.get("/launch/fxexe").status_code == 401
+        assert client.get("/launch/fxexe?token=wrong").status_code == 401
+        ok = client.get("/launch/fxexe", headers={"X-Admin-Token": "secret"})
+        assert ok.status_code == 200
+        assert launched and launched[0][0].endswith("app.exe")
 
 
 def test_page_clamped_out_of_range():
