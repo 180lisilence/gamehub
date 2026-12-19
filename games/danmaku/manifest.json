@@ -1,0 +1,13 @@
+{
+  "id": "danmaku",
+  "title": "弹幕突击",
+  "version": "1.0.0",
+  "categories": ["街机", "射击"],
+  "tags": ["弹幕", "反应", "单机"],
+  "rating": 4.2,
+  "age_rating": "全年龄",
+  "description": "操控战机躲开密集弹幕，在一波波敌人与 Boss 战中尽可能存活。",
+  "entry": "index.html",
+  "thumbnail": "",
+  "featured": false
+}

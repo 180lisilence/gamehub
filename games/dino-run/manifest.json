@@ -1,0 +1,13 @@
+{
+  "id": "dino-run",
+  "title": "恐龙快跑",
+  "version": "1.0.0",
+  "categories": ["街机", "休闲"],
+  "tags": ["跳跃", "反应", "单机"],
+  "rating": 4.0,
+  "age_rating": "全年龄",
+  "description": "点击或空格跳跃，躲开仙人掌、树木与石头，看恐龙能跑多远。",
+  "entry": "index.html",
+  "thumbnail": "",
+  "featured": false
+}
