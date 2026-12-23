@@ -1,0 +1,13 @@
+{
+  "id": "cat3d",
+  "title": "几猫3A",
+  "version": "1.0.0",
+  "categories": ["街机", "3D"],
+  "tags": ["3D", "对战", "单机"],
+  "rating": 4.0,
+  "age_rating": "全年龄",
+  "description": "基于 Three.js 的 3D 对战场景，亲自下场较量一局。",
+  "entry": "index.html",
+  "thumbnail": "",
+  "featured": false
+}

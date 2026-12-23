@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>恐龙快跑 - 豪华背景版</title>
+    <style>
+        /* --- 1. 全局与日夜模式 --- */
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+            font-family: 'Segoe UI Emoji', 'Arial', sans-serif;
+            transition: background-color 0.5s, color 0.5s; /* 颜色过渡动画 */
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* 夜间模式样式 */
+        body.night-mode {
+            background-color: #202124; /* 深灰背景 */
+            color: #e8eaed;
+        }
+        
+        /* 夜间模式下的容器变化 */
+        body.night-mode .game-container {
+            background-color: #202124;
+            border-bottom-color: #e8eaed;
+        }
+        
+        body.night-mode #score {
+            color: #e8eaed;
+        }
+
+        /* --- 2. 游戏容器 --- */
+        .game-container {
+            width: 800px;
+            height: 250px;
+            border-bottom: 2px solid #535353;
+            position: relative;
+            background-color: white;
+            overflow: hidden;
+            transition: background-color 0.5s;
+        }
+
+        /* --- 3. 背景装饰：云朵 --- */
+        .cloud {
+            position: absolute;
+            font-size: 40px;
+            opacity: 0.6; /* 半透明 */
+            z-index: 0; /* 在最底层 */
+            top: 30px;
+            left: 850px; /* 初始在屏幕外 */
+        }
+
+        /* 云朵移动动画 (比障碍物慢，形成视差) */
+        .animate-cloud {
+            animation: cloudMove 15s linear infinite;
+        }
+
+        @keyframes cloudMove {
+            from { left: 850px; }
+            to { left: -100px; }
+        }
+
+        /* --- 4. 角色与障碍物 --- */
+        #dino {
+            width: 50px;
+            height: 50px;
+            position: absolute;
+            bottom: 0;
+            left: 50px;
+            z-index: 10; /* 保证在最前面 */
+            font-size: 50px; 
+            line-height: 50px;
+        }
+
+        .cactus {
+            position: absolute;
+            bottom: 0;
+            z-index: 5;
+            font-size: 40px;
+            line-height: 50px;
+        }
+        
+        .cactus-large { font-size: 55px; }
+
+        /* 恐龙跳跃 */
+        .animate-jump {
+            animation: jump 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes jump {
+            0% { bottom: 0; }
+            40% { bottom: 130px; }
+            60% { bottom: 130px; }
+            100% { bottom: 0; }
+        }
+
+        /* 障碍物移动 */
+        @keyframes moveLeft {
+            from { left: 800px; }
+            to { left: -100px; }
+        }
+
+        /* --- 5. UI 文字 --- */
+        #score {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #535353;
+            z-index: 20;
+        }
+
+        /* 游戏结束弹窗 */
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 30;
+            color: #333; /* 弹窗里的字永远是黑色 */
+        }
+        
+        button {
+            padding: 10px 25px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #535353;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #333; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div id="score">得分: 0</div>
+        
+        <div class="cloud animate-cloud" style="top: 40px; animation-delay: 0s;">☁️</div>
+        <div class="cloud animate-cloud" style="top: 80px; animation-delay: 5s; font-size: 30px;">☁️</div>
+        <div class="cloud animate-cloud" style="top: 20px; animation-delay: 9s;">☁️</div>
+
+        <div id="dino">🦖</div> 
+        
+        <div id="message">
+            <h2>💥 哎呀撞到了!</h2>
+            <p>最终得分: <span id="final-score">0</span></p>
+            <button onclick="resetGame()">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        // 本地事件上报（父页面终端街机壳闭环，不经服务器）。
+        const Arcade = {
+            id: 'dino-run',
+            emit(type, extra) {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage(Object.assign({ type, gameId: this.id }, extra || {}), '*');
+                }
+            },
+            ready() { this.emit('arcade:ready'); },
+            start() { this.emit('arcade:start'); },
+            score(s) { this.emit('arcade:score', { score: s }); },
+            over(s, won) { this.emit('arcade:gameover', { score: s, won: !!won }); },
+            save(state) { this.emit('arcade:save', { state }); }
+        };
+
+        function snapshot() {
+            return { score, obstacleSpeed, night: body.classList.contains('night-mode') };
+        }
+
+        function restore(state) {
+            if (!state) return;
+            score = Number(state.score) || 0;
+            obstacleSpeed = Number(state.obstacleSpeed) || 1.8;
+            scoreSpan.innerText = "得分: " + score;
+            body.classList.toggle('night-mode', !!state.night);
+        }
+
+        window.addEventListener('message', (e) => {
+            if (e.source !== window.parent) return;
+            const d = e.data || {};
+            if (d.gameId !== Arcade.id) return;
+            if (d.type === 'arcade:load') restore(d.state);
+            else if (d.type === 'arcade:save-request') Arcade.save(snapshot());
+        });
+
+        const dino = document.getElementById("dino");
+        const gameContainer = document.querySelector(".game-container");
+        const scoreSpan = document.getElementById("score");
+        const messageDiv = document.getElementById("message");
+        const finalScoreSpan = document.getElementById("final-score");
+        const body = document.body;
+        
+        let isGameOver = false;
+        let score = 0;
+        let obstacleTimeout;
+        let checkDeadInterval;
+        let obstacleSpeed = 1.8;
+
+        // --- 核心逻辑 ---
+
+        function jump() {
+            if (isGameOver) return;
+            if (dino.classList.contains("animate-jump")) return;
+            dino.classList.add("animate-jump");
+            setTimeout(() => dino.classList.remove("animate-jump"), 500);
+        }
+
+        function createObstacle() {
+            if (isGameOver) return;
+
+            const obstacle = document.createElement('div');
+            obstacle.classList.add('cactus');
+            
+            // 随机生成不同类型的障碍物
+            const rng = Math.random();
+            if (rng < 0.6) {
+                obstacle.classList.add('cactus-small');
+                obstacle.innerText = '🌵';
+            } else if (rng < 0.9) {
+                obstacle.classList.add('cactus-large');
+                obstacle.innerText = '🌲'; 
+            } else {
+                obstacle.classList.add('cactus-small'); // 偶尔出现的石头
+                obstacle.innerText = '🪨'; 
+            }
+
+            gameContainer.appendChild(obstacle);
+
+            // 移动动画
+            obstacle.style.animation = `moveLeft ${obstacleSpeed}s linear forwards`;
+
+            obstacle.addEventListener('animationend', () => {
+                if (!isGameOver) {
+                    obstacle.remove();
+                    updateScore();
+                }
+            });
+
+            // 随机下次生成时间
+            let randomDelay = Math.random() * 1000 + 900;
+            obstacleTimeout = setTimeout(createObstacle, randomDelay);
+        }
+
+        function updateScore() {
+            score++;
+            scoreSpan.innerText = "得分: " + score;
+            
+            // 速度递增
+            if (obstacleSpeed > 0.8) obstacleSpeed -= 0.03;
+
+            // --- 日夜交替逻辑 ---
+            // 每得 10 分切换一次日夜
+            if (score > 0 && score % 10 === 0) {
+                toggleDayNight();
+            }
+            Arcade.score(score);
+        }
+
+        function toggleDayNight() {
+            // 切换 body 的 class
+            body.classList.toggle('night-mode');
+        }
+
+        // 碰撞检测
+        function startCollisionCheck() {
+            checkDeadInterval = setInterval(() => {
+                const dinoRect = dino.getBoundingClientRect();
+                // 缩小碰撞体积
+                const dinoHitbox = {
+                    top: dinoRect.top + 15,
+                    bottom: dinoRect.bottom - 5,
+                    left: dinoRect.left + 15,
+                    right: dinoRect.right - 15
+                };
+
+                document.querySelectorAll('.cactus').forEach(obs => {
+                    const obsRect = obs.getBoundingClientRect();
+                    const obsHitbox = {
+                        top: obsRect.top + 10,
+                        bottom: obsRect.bottom,
+                        left: obsRect.left + 15,
+                        right: obsRect.right - 15
+                    };
+
+                    if (
+                        dinoHitbox.right > obsHitbox.left && 
+                        dinoHitbox.left < obsHitbox.right && 
+                        dinoHitbox.bottom > obsHitbox.top
+                    ) {
+                        gameOver();
+                    }
+                });
+            }, 10);
+        }
+
+        function gameOver() {
+            isGameOver = true;
+            clearTimeout(obstacleTimeout);
+            clearInterval(checkDeadInterval);
+
+            // 暂停所有动画
+            document.querySelectorAll('.cactus').forEach(c => c.style.animationPlayState = 'paused');
+            document.querySelectorAll('.cloud').forEach(c => c.style.animationPlayState = 'paused');
+
+            dino.innerText = '😵';
+            finalScoreSpan.innerText = score;
+            messageDiv.style.display = "block";
+            Arcade.save(snapshot());
+            Arcade.over(score, false);
+        }
+
+        function resetGame() {
+            document.querySelectorAll('.cactus').forEach(c => c.remove());
+
+            isGameOver = false;
+            score = 0;
+            scoreSpan.innerText = "得分: 0";
+            messageDiv.style.display = "none";
+            dino.innerText = '🦖';
+            obstacleSpeed = 1.8;
+            
+            // 重置回白天
+            body.classList.remove('night-mode');
+            
+            // 恢复云朵飘动
+            document.querySelectorAll('.cloud').forEach(c => c.style.animationPlayState = 'running');
+
+            startCollisionCheck();
+            createObstacle();
+            Arcade.start();
+        }
+
+        // 键盘/点击监听
+        function handleInput(e) {
+            if (e.type === 'keydown' && e.code !== 'Space' && e.code !== 'ArrowUp') return;
+            if(e.type === 'keydown') e.preventDefault();
+
+            if (isGameOver) {
+                if (messageDiv.style.display === 'block') resetGame();
+            } else {
+                jump();
+            }
+        }
+
+        document.addEventListener('keydown', handleInput);
+        document.addEventListener('click', handleInput);
+        document.addEventListener('touchstart', handleInput);
+
+        Arcade.ready();
+        resetGame();
+    </script>
+</body>
+</html>
